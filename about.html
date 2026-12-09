@@ -249,8 +249,21 @@
     </div>
   </footer>
 
+  <script src="js/storage.js"></script>
   <script src="auth.js"></script>
   <script>
+    (function syncAboutStrip() {
+      const pct = FitFuelStorage.getProfileProgress();
+      const fill = document.getElementById('profile-prog-fill');
+      const lbl  = document.querySelector('.profile-progress-strip-label');
+      if (fill) fill.style.width = Math.max(pct, 10) + '%';
+      if (lbl && Auth.getUser()) {
+        lbl.innerHTML = pct === 100
+          ? '✅ Profile complete! <a href="dashboard.html" style="color:var(--purple-dark);font-weight:600;text-decoration:none;">Open Dashboard →</a>'
+          : `Welcome back! <strong>${pct}% profile complete</strong> — <a href="dashboard.html" style="color:var(--purple-dark);font-weight:600;text-decoration:none;">Go to Dashboard →</a>`;
+      }
+    })();
+
     /* ── Fade-in observer ─────────────────────────────────────── */
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
@@ -284,7 +297,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js');
+        navigator.serviceWorker.register('./sw.js');
       });
     }
   </script>

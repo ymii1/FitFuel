@@ -116,8 +116,8 @@
     </ul>
 
     <!-- Search field (hidden on mobile) -->
-    <form class="nav-search-form" role="search" onsubmit="return false;">
-      <input class="nav-search-input" type="search" placeholder="Search foods, features…" aria-label="Search" />
+    <form class="nav-search-form" id="nav-search-form" role="search">
+      <input class="nav-search-input" id="nav-search-input" type="search" placeholder="Search foods, features…" aria-label="Search" />
       <button class="nav-search-btn" type="submit">🔍</button>
     </form>
 
@@ -134,8 +134,8 @@
   <!-- Mobile menu -->
   <div class="mobile-menu" id="mobile-menu">
     <div class="mobile-menu-inner">
-      <form class="mobile-search" role="search" onsubmit="return false;">
-        <input class="mobile-search-input" type="search" placeholder="Search…" aria-label="Search" />
+      <form class="mobile-search" id="mobile-search-form" role="search">
+        <input class="mobile-search-input" id="mobile-search-input" type="search" placeholder="Search…" aria-label="Search" />
         <button class="mobile-search-btn" type="submit">🔍</button>
       </form>
       <ul class="mobile-links">
@@ -380,8 +380,32 @@
     </div>
   </footer>
 
+  <script src="js/storage.js"></script>
   <script src="auth.js"></script>
   <script>
+    /* ── Navbar & mobile search wiring ────────────────────── */
+    function handleSiteSearch(query) {
+      const q = (query || '').trim();
+      if (!q) return;
+      const lower = q.toLowerCase();
+      if (lower.includes('calc') || lower.includes('bmi') || lower.includes('tdee')) {
+        location.href = 'calculator.html';
+      } else if (lower.includes('about') || lower.includes('faq') || lower.includes('privacy')) {
+        location.href = 'about.html';
+      } else if (Auth.getUser()) {
+        location.href = 'dashboard.html?q=' + encodeURIComponent(q);
+      } else {
+        location.hash = '#features';
+      }
+    }
+    ['nav-search-form', 'mobile-search-form'].forEach((formId, idx) => {
+      const form = document.getElementById(formId);
+      const inp  = document.getElementById(idx === 0 ? 'nav-search-input' : 'mobile-search-input');
+      if (form && inp) {
+        form.addEventListener('submit', e => { e.preventDefault(); handleSiteSearch(inp.value); });
+      }
+    });
+
     /* ── Intersection observer for fade-in ────────────────── */
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
@@ -402,16 +426,7 @@
        Fills based on localStorage session data
     ════════════════════════════════════════════════════════ */
     (function updateProfileProgress() {
-      const user = Auth.getUser();
-      let pct = 0;
-      if (user) pct += 40;                                      // logged in
-      const hasGoal = !!localStorage.getItem('fitfuel_goal');
-      if (hasGoal) pct += 20;
-      const hasWeight = !!localStorage.getItem('fitfuel_weight_log');
-      if (hasWeight) pct += 20;
-      const hasMeals = !!localStorage.getItem('fitfuel_cal_goal');
-      if (hasMeals) pct += 20;
-
+      const pct = FitFuelStorage.getProfileProgress();
       document.getElementById('profile-prog-fill').style.width = pct + '%';
       document.getElementById('profile-prog-label').innerHTML =
         pct === 100
@@ -494,7 +509,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js');
+        navigator.serviceWorker.register('./sw.js');
       });
     }
   </script>

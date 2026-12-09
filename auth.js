@@ -1,7 +1,9 @@
 /* ─── FitFuel Auth Module ────────────────────────────────────
-   All user data is stored in localStorage (prototype only).
+   Client-side authentication stored in localStorage with
+   SHA-256 password hashing (Web Crypto API) for static hosting.
+   Auto-injects Login & Sign Up modals on any page if missing.
    Keys:
-     fitfuel_users  : array of { name, email, password }
+     fitfuel_users  : array of { name, email, passwordHash }
      fitfuel_session: { name, email } or null
 ─────────────────────────────────────────────────────────── */
 
@@ -10,34 +12,151 @@ const Auth = (() => {
   const SESSION_KEY = 'fitfuel_session';
 
   function getUsers() {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); }
+    catch { return []; }
   }
 
   function getUser() {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
+    catch { return null; }
   }
 
-  function register(name, email, password) {
+  function escapeText(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ── SHA-256 password hashing (falls back gracefully on file://) ── */
+  async function hashPassword(password, salt = '') {
+    const input = `${salt.toLowerCase()}::fitfuel::${password}`;
+    if (window.crypto && window.crypto.subtle) {
+      const data = new TextEncoder().encode(input);
+      const buf  = await crypto.subtle.digest('SHA-256', data);
+      return 'sha256:' + Array.from(new Uint8Array(buf))
+        .map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Deterministic fallback for non-secure contexts
+    let h = 2166136261;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fnv1a:' + (h >>> 0).toString(16);
+  }
+
+  async function register(name, email, password) {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName  = name.trim();
+    if (!cleanName || !cleanEmail || !password) {
+      return { ok: false, msg: 'Please fill in all fields.' };
+    }
+    if (password.length < 6) {
+      return { ok: false, msg: 'Password must be at least 6 characters.' };
+    }
     const users = getUsers();
-    if (users.find(u => u.email === email)) {
+    if (users.find(u => u.email.toLowerCase() === cleanEmail)) {
       return { ok: false, msg: 'An account with that email already exists.' };
     }
-    users.push({ name, email, password });
+    const passwordHash = await hashPassword(password, cleanEmail);
+    users.push({ name: cleanName, email: cleanEmail, passwordHash });
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ name, email }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ name: cleanName, email: cleanEmail }));
+    if (typeof FitFuelStorage !== 'undefined') {
+      FitFuelStorage.consumePendingTargets(cleanEmail);
+    }
     return { ok: true };
   }
 
-  function login(email, password) {
+  async function login(email, password) {
+    const cleanEmail = email.trim().toLowerCase();
     const users = getUsers();
-    const user  = users.find(u => u.email === email && u.password === password);
+    const user  = users.find(u => u.email.toLowerCase() === cleanEmail);
     if (!user) return { ok: false, msg: 'Incorrect email or password.' };
+
+    const hashed = await hashPassword(password, cleanEmail);
+    let matched = false;
+
+    if (user.passwordHash && user.passwordHash === hashed) {
+      matched = true;
+    } else if (user.password && user.password === password) {
+      // Seamless upgrade from legacy plaintext storage to SHA-256
+      matched = true;
+      user.passwordHash = hashed;
+      delete user.password;
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    if (!matched) return { ok: false, msg: 'Incorrect email or password.' };
+
     localStorage.setItem(SESSION_KEY, JSON.stringify({ name: user.name, email: user.email }));
+    if (typeof FitFuelStorage !== 'undefined') {
+      FitFuelStorage.consumePendingTargets(user.email);
+    }
     return { ok: true };
   }
 
   function logout() {
     localStorage.removeItem(SESSION_KEY);
+  }
+
+  /* ── Ensure auth modals exist on any page (e.g. calculator/about) ── */
+  function ensureAuthModals() {
+    if (document.getElementById('login-modal') && document.getElementById('signup-modal')) return;
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = `
+      <div class="auth-modal" id="login-modal" role="dialog" aria-modal="true" aria-label="Log In">
+        <div class="auth-modal-box">
+          <button class="auth-modal-close" aria-label="Close" onclick="Auth.closeModal('login-modal')">&times;</button>
+          <div class="auth-modal-logo"><img src="logo.png" alt="FitFuel" /></div>
+          <h2>Welcome back</h2>
+          <p class="auth-sub">Log in to access your dashboard &amp; data.</p>
+          <div class="auth-error" id="login-error"></div>
+          <form id="login-form" novalidate>
+            <div class="form-group">
+              <label for="login-email">Email</label>
+              <input type="email" id="login-email" placeholder="you@email.com" required />
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <input type="password" id="login-password" placeholder="Enter your password" required />
+            </div>
+            <button type="submit" class="btn-auth">Log In</button>
+          </form>
+          <p class="auth-switch">No account? <a href="#" id="switch-to-signup">Sign up free</a></p>
+        </div>
+      </div>
+      <div class="auth-modal" id="signup-modal" role="dialog" aria-modal="true" aria-label="Sign Up">
+        <div class="auth-modal-box">
+          <button class="auth-modal-close" aria-label="Close" onclick="Auth.closeModal('signup-modal')">&times;</button>
+          <div class="auth-modal-logo"><img src="logo.png" alt="FitFuel" /></div>
+          <h2>Create account</h2>
+          <p class="auth-sub">Start tracking your nutrition for free.</p>
+          <div class="auth-error" id="signup-error"></div>
+          <form id="signup-form" novalidate>
+            <div class="form-group">
+              <label for="signup-name">Full Name</label>
+              <input type="text" id="signup-name" placeholder="Your name" required />
+            </div>
+            <div class="form-group">
+              <label for="signup-email">Email</label>
+              <input type="email" id="signup-email" placeholder="you@email.com" required />
+            </div>
+            <div class="form-group">
+              <label for="signup-password">Password</label>
+              <input type="password" id="signup-password" placeholder="Choose a password (min 6 chars)" required minlength="6" />
+            </div>
+            <button type="submit" class="btn-auth">Create Account</button>
+          </form>
+          <p class="auth-switch">Already have an account? <a href="#" id="switch-to-login">Log in</a></p>
+        </div>
+      </div>
+    `;
+    while (wrapper.firstElementChild) {
+      document.body.prepend(wrapper.firstElementChild);
+    }
   }
 
   /* ── Navbar injection ────────────────────────────────────── */
@@ -48,16 +167,16 @@ const Auth = (() => {
     if (!actions) return;
 
     if (user) {
-      // Swap buttons for avatar chip + dashboard link + logout
+      const initial   = escapeText(user.name.charAt(0).toUpperCase());
+      const firstName = escapeText(user.name.split(' ')[0]);
       actions.innerHTML = `
         <a href="dashboard.html" class="btn btn-ghost" id="nav-dashboard-btn">Dashboard</a>
         <div class="nav-avatar-chip" id="nav-avatar-chip">
-          <span class="nav-avatar-icon">${user.name.charAt(0).toUpperCase()}</span>
-          <span class="nav-avatar-name">${user.name.split(' ')[0]}</span>
+          <span class="nav-avatar-icon">${initial}</span>
+          <span class="nav-avatar-name">${firstName}</span>
         </div>
         <button class="btn btn-ghost" id="nav-logout-btn" onclick="Auth.logout(); location.href='index.html';">Log Out</button>
       `;
-      // Show Dashboard link in nav-links too
       if (navLinks && !navLinks.querySelector('.nav-dashboard-link')) {
         const li = document.createElement('li');
         li.className = 'nav-dashboard-link';
@@ -69,7 +188,6 @@ const Auth = (() => {
         <a href="#" class="btn btn-ghost" id="open-login-btn">Log In</a>
         <a href="#" class="btn btn-primary" id="open-signup-btn">Sign Up</a>
       `;
-      // Remove dashboard link if it got added
       if (navLinks) {
         const dashLi = navLinks.querySelector('.nav-dashboard-link');
         if (dashLi) dashLi.remove();
@@ -103,7 +221,7 @@ const Auth = (() => {
       mobileLinks.prepend(li);
     }
 
-    // Re-bind modal openers (they may have been replaced by innerHTML)
+    // Re-bind modal openers
     const loginBtn  = document.getElementById('open-login-btn');
     const signupBtn = document.getElementById('open-signup-btn');
     if (loginBtn)  loginBtn.addEventListener('click', (e) => { e.preventDefault(); openModal('login-modal'); });
@@ -128,8 +246,7 @@ const Auth = (() => {
     }
   }
 
-  /* ── Init: wire modals if they exist on this page ───────── */
-  function toggleMobile(e) {
+  function toggleMobile() {
     const btn = document.getElementById('hamburger');
     const menu = document.getElementById('mobile-menu');
     if (!btn || !menu) return;
@@ -140,6 +257,7 @@ const Auth = (() => {
   }
 
   function init() {
+    ensureAuthModals();
     updateNav();
 
     // Hamburger menu toggle
@@ -147,11 +265,9 @@ const Auth = (() => {
     const mobileMenu = document.getElementById('mobile-menu');
     if (hamburger && mobileMenu) {
       hamburger.addEventListener('click', toggleMobile);
-      // Close menu when clicking overlay background
       mobileMenu.addEventListener('click', (e) => {
         if (e.target === mobileMenu) toggleMobile();
       });
-      // Close menu when a link is clicked
       mobileMenu.querySelectorAll('a, button').forEach(el => {
         el.addEventListener('click', () => {
           if (mobileMenu.classList.contains('open')) toggleMobile();
@@ -159,27 +275,43 @@ const Auth = (() => {
       });
     }
 
-    // Close on overlay click
+    // Close on overlay click or Escape key
     document.querySelectorAll('.auth-modal').forEach(modal => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal.id);
       });
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.auth-modal.active').forEach(m => closeModal(m.id));
+      }
+    });
+
+    // Wire footer auth links (if present)
+    document.querySelectorAll('footer a').forEach(a => {
+      const txt = a.textContent.trim().toLowerCase();
+      if (txt.includes('log in') && a.getAttribute('href') === '#') {
+        a.addEventListener('click', e => { e.preventDefault(); openModal('login-modal'); });
+      } else if (txt.includes('sign up') && a.getAttribute('href') === '#') {
+        a.addEventListener('click', e => { e.preventDefault(); openModal('signup-modal'); });
+      }
+    });
 
     // Login form
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
-      loginForm.addEventListener('submit', (e) => {
+      loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const email    = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-password').value;
-        const result   = login(email, password);
+        const result   = await login(email, password);
         if (result.ok) {
           closeModal('login-modal');
           location.href = 'dashboard.html';
         } else {
-          document.getElementById('login-error').textContent = result.msg;
-          document.getElementById('login-error').style.display = 'block';
+          const err = document.getElementById('login-error');
+          err.textContent = result.msg;
+          err.style.display = 'block';
         }
       });
     }
@@ -187,18 +319,19 @@ const Auth = (() => {
     // Signup form
     const signupForm = document.getElementById('signup-form');
     if (signupForm) {
-      signupForm.addEventListener('submit', (e) => {
+      signupForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const name     = document.getElementById('signup-name').value.trim();
         const email    = document.getElementById('signup-email').value.trim();
         const password = document.getElementById('signup-password').value;
-        const result   = register(name, email, password);
+        const result   = await register(name, email, password);
         if (result.ok) {
           closeModal('signup-modal');
           location.href = 'dashboard.html';
         } else {
-          document.getElementById('signup-error').textContent = result.msg;
-          document.getElementById('signup-error').style.display = 'block';
+          const err = document.getElementById('signup-error');
+          err.textContent = result.msg;
+          err.style.display = 'block';
         }
       });
     }
@@ -210,7 +343,6 @@ const Auth = (() => {
     if (toLogin)  toLogin.addEventListener('click',  (e) => { e.preventDefault(); closeModal('signup-modal'); openModal('login-modal');  });
   }
 
-  // Auto-init when DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

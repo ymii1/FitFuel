@@ -1,0 +1,995 @@
+/* ─── FitFuel Dashboard Controller ───────────────────────────
+   Handles: Date navigation, Calorie counter, Grouped & editable
+   meals, Water tracker, Searchable Quick Add + Serving modal,
+   Persisted Macro Breakdown, Weekly Meal Planner, Progress
+   charts, Voice input, and JSON Backup/Restore.
+─────────────────────────────────────────────────────────── */
+
+Auth.requireAuth('index.html');
+
+const user = Auth.getUser();
+const EMAIL_KEY = user ? user.email : '__guest__';
+
+const load = (k, def) => FitFuelStorage.load(k, def, EMAIL_KEY);
+const save = (k, v)   => FitFuelStorage.save(k, v, EMAIL_KEY);
+
+/* ── Toast helper ────────────────────────────────────────── */
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('ff-toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ── Sidebar user info ───────────────────────────────────── */
+if (user) {
+  document.getElementById('sidebar-avatar').textContent = user.name.charAt(0).toUpperCase();
+  document.getElementById('sidebar-name').textContent = user.name;
+  document.getElementById('sidebar-email').textContent = user.email;
+}
+
+/* ── Smart default meal slot based on local hour ─────────── */
+function getDefaultMealSlot() {
+  const h = new Date().getHours();
+  if (h < 11) return 'Breakfast';
+  if (h < 15) return 'Lunch';
+  if (h < 21) return 'Dinner';
+  return 'Snack';
+}
+
+const MEAL_SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+const SLOT_ICONS = { Breakfast: '🌅', Lunch: '☀️', Dinner: '🌙', Snack: '🍎' };
+
+/* ════════════════════════════════════════════════════════════
+   TAB NAVIGATION
+════════════════════════════════════════════════════════════ */
+function switchPanel(panelId) {
+  document.querySelectorAll('.dash-nav a').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('active'));
+  const navLink = document.querySelector(`.dash-nav a[data-panel="${panelId}"]`);
+  const panel   = document.getElementById(panelId);
+  if (navLink) navLink.classList.add('active');
+  if (panel) panel.classList.add('active');
+  if (panelId === 'panel-macros') drawDonut();
+  if (panelId === 'panel-progress') drawCharts();
+}
+
+document.querySelectorAll('.dash-nav a[data-panel]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    switchPanel(link.dataset.panel);
+  });
+});
+
+/* ════════════════════════════════════════════════════════════
+   DATE STATE & CALORIE COUNTER
+════════════════════════════════════════════════════════════ */
+let activeDate = FitFuelStorage.getLocalDateKey();
+let calGoal    = load('cal_goal', 2000);
+let macroTargets = load('macro_targets', { protein: 150, carbs: 250, fat: 65 });
+let meals      = load(`meals_${activeDate}`, []);
+let waterMl    = load(`water_${activeDate}`, 0);
+const WATER_GOAL_ML = 2000;
+
+function syncDateUI() {
+  const today = FitFuelStorage.getLocalDateKey();
+  const label = FitFuelStorage.formatDateLabel(activeDate);
+  document.getElementById('date-display-label').textContent = label;
+  document.getElementById('date-picker-input').value = activeDate;
+  document.getElementById('date-today-btn').style.display = activeDate === today ? 'none' : '';
+  const mLbl = document.getElementById('macros-date-label');
+  if (mLbl) mLbl.textContent = label;
+}
+
+function setActiveDate(dateKey) {
+  if (!dateKey) return;
+  activeDate = dateKey;
+  meals   = load(`meals_${activeDate}`, []);
+  waterMl = load(`water_${activeDate}`, 0);
+  syncDateUI();
+  renderCalories();
+  renderWater();
+  if (document.getElementById('panel-macros').classList.contains('active')) drawDonut();
+}
+
+function changeDate(delta) {
+  setActiveDate(FitFuelStorage.shiftDateKey(activeDate, delta));
+}
+
+function goToToday() {
+  setActiveDate(FitFuelStorage.getLocalDateKey());
+}
+
+document.getElementById('date-picker-input').addEventListener('change', e => {
+  if (e.target.value) setActiveDate(e.target.value);
+});
+
+// Calorie goal editing
+const goalInput = document.getElementById('cal-goal-input');
+goalInput.value = calGoal;
+goalInput.addEventListener('change', () => {
+  const v = parseInt(goalInput.value, 10);
+  if (v >= 500 && v <= 9999) {
+    calGoal = v;
+    save('cal_goal', v);
+    renderCalories();
+    showToast(`Daily goal updated to ${v.toLocaleString()} kcal`);
+  }
+});
+
+// Init macro target inputs from persisted storage
+document.getElementById('target-p').value = macroTargets.protein;
+document.getElementById('target-c').value = macroTargets.carbs;
+document.getElementById('target-f').value = macroTargets.fat;
+
+// Init default meal slot dropdowns
+const defaultSlot = getDefaultMealSlot();
+document.getElementById('meal-slot').value = defaultSlot;
+const aiSlotEl = document.getElementById('ai-log-slot');
+if (aiSlotEl) aiSlotEl.value = defaultSlot;
+
+function renderCalories() {
+  const consumed  = meals.reduce((s, m) => s + (m.cal || 0), 0);
+  const remaining = Math.max(calGoal - consumed, 0);
+  const pct       = Math.min((consumed / calGoal) * 100, 100);
+  const over      = consumed > calGoal;
+
+  document.getElementById('cal-consumed').textContent = Math.round(consumed).toLocaleString();
+  document.getElementById('cal-remaining').textContent = over
+    ? `+${Math.round(consumed - calGoal).toLocaleString()} over`
+    : Math.round(remaining).toLocaleString();
+  document.getElementById('cal-goal-display').textContent = calGoal.toLocaleString();
+  document.getElementById('cal-pct').textContent = Math.round((consumed / calGoal) * 100) + '%';
+
+  const bar = document.getElementById('cal-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'progress-bar-fill' + (over ? ' over' : '');
+
+  renderMealList();
+  updateMacros();
+}
+
+function renderMealList() {
+  const list  = document.getElementById('meal-list');
+  const empty = document.getElementById('meal-empty');
+  list.innerHTML = '';
+
+  if (meals.length === 0) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Group meals by slot while preserving original indices for edit/delete
+  const groups = {};
+  MEAL_SLOTS.forEach(s => { groups[s] = []; });
+  meals.forEach((m, idx) => {
+    const slot = MEAL_SLOTS.includes(m.slot) ? m.slot : 'Snack';
+    groups[slot].push({ meal: m, idx });
+  });
+
+  MEAL_SLOTS.forEach(slot => {
+    const items = groups[slot];
+    if (items.length === 0) return;
+
+    const subCal = items.reduce((s, item) => s + (item.meal.cal || 0), 0);
+    const section = document.createElement('div');
+    section.className = 'meal-group';
+
+    const header = document.createElement('div');
+    header.className = 'meal-group-header';
+    header.innerHTML = `
+      <span>${SLOT_ICONS[slot]} ${slot}</span>
+      <span class="meal-group-cal">${Math.round(subCal).toLocaleString()} kcal</span>
+    `;
+    section.appendChild(header);
+
+    items.forEach(({ meal: m, idx }) => {
+      const el = document.createElement('div');
+      el.className = 'meal-entry';
+      el.innerHTML = `
+        <div>
+          <div class="meal-entry-name">${FitFuelStorage.escapeHtml(m.name)}</div>
+          <div class="meal-entry-macros">P: ${m.protein || 0}g &nbsp; C: ${m.carbs || 0}g &nbsp; F: ${m.fat || 0}g</div>
+        </div>
+        <div class="meal-entry-actions">
+          <span class="meal-entry-cal">${Math.round(m.cal || 0).toLocaleString()} kcal</span>
+          <button class="btn-edit-meal" title="Edit meal" onclick="openEditModal(${idx})">✎</button>
+          <button class="btn-del-meal" title="Remove" onclick="deleteMeal(${idx})">×</button>
+        </div>`;
+      section.appendChild(el);
+    });
+
+    list.appendChild(section);
+  });
+}
+
+function addMeal() {
+  const name    = document.getElementById('meal-name').value.trim();
+  const cal     = Math.round(parseFloat(document.getElementById('meal-cal').value) || 0);
+  const protein = Math.round(parseFloat(document.getElementById('meal-protein').value) || 0);
+  const carbs   = Math.round(parseFloat(document.getElementById('meal-carbs').value) || 0);
+  const fat     = Math.round(parseFloat(document.getElementById('meal-fat').value) || 0);
+  const slot    = document.getElementById('meal-slot').value || getDefaultMealSlot();
+
+  if (!name || cal <= 0) {
+    showToast('Enter a meal name and calories (> 0).');
+    return;
+  }
+
+  meals.push({ name, cal, protein, carbs, fat, slot });
+  save(`meals_${activeDate}`, meals);
+  addToLibrary(name, cal, protein, carbs, fat, 'custom', '🍴');
+  renderQuickAdd();
+
+  ['meal-name', 'meal-cal', 'meal-protein', 'meal-carbs', 'meal-fat'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  renderCalories();
+  showToast(`Logged "${name}" to ${slot}`);
+}
+
+function deleteMeal(i) {
+  meals.splice(i, 1);
+  save(`meals_${activeDate}`, meals);
+  renderCalories();
+}
+
+/* ── Edit Meal Modal ─────────────────────────────────────── */
+function openEditModal(idx) {
+  const m = meals[idx];
+  if (!m) return;
+  document.getElementById('edit-meal-index').value   = idx;
+  document.getElementById('edit-meal-name').value    = m.name;
+  document.getElementById('edit-meal-slot').value    = MEAL_SLOTS.includes(m.slot) ? m.slot : 'Snack';
+  document.getElementById('edit-meal-cal').value     = m.cal || 0;
+  document.getElementById('edit-meal-protein').value = m.protein || 0;
+  document.getElementById('edit-meal-carbs').value   = m.carbs || 0;
+  document.getElementById('edit-meal-fat').value     = m.fat || 0;
+  document.getElementById('edit-meal-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEditModal() {
+  document.getElementById('edit-meal-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function saveEditedMeal() {
+  const idx  = parseInt(document.getElementById('edit-meal-index').value, 10);
+  const name = document.getElementById('edit-meal-name').value.trim();
+  if (isNaN(idx) || !meals[idx] || !name) return;
+
+  meals[idx] = {
+    name,
+    slot:    document.getElementById('edit-meal-slot').value,
+    cal:     Math.max(0, Math.round(parseFloat(document.getElementById('edit-meal-cal').value) || 0)),
+    protein: Math.max(0, Math.round(parseFloat(document.getElementById('edit-meal-protein').value) || 0)),
+    carbs:   Math.max(0, Math.round(parseFloat(document.getElementById('edit-meal-carbs').value) || 0)),
+    fat:     Math.max(0, Math.round(parseFloat(document.getElementById('edit-meal-fat').value) || 0)),
+  };
+  save(`meals_${activeDate}`, meals);
+  renderCalories();
+  closeEditModal();
+  showToast('Meal updated');
+}
+
+document.getElementById('edit-meal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('edit-meal-overlay')) closeEditModal();
+});
+
+/* ════════════════════════════════════════════════════════════
+   WATER TRACKER
+════════════════════════════════════════════════════════════ */
+function renderWater() {
+  const glasses = (waterMl / 250).toFixed(waterMl % 250 === 0 ? 0 : 1);
+  const pct = Math.min((waterMl / WATER_GOAL_ML) * 100, 100);
+  document.getElementById('water-val').textContent =
+    `${waterMl.toLocaleString()} / ${WATER_GOAL_ML.toLocaleString()} ml (${glasses} glasses)`;
+  document.getElementById('water-bar').style.width = pct + '%';
+}
+
+function addWater(deltaMl) {
+  waterMl = Math.max(0, waterMl + deltaMl);
+  save(`water_${activeDate}`, waterMl);
+  renderWater();
+}
+
+/* ════════════════════════════════════════════════════════════
+   NUTRITION BREAKDOWN (PERSISTED TARGETS + DONUT)
+════════════════════════════════════════════════════════════ */
+function onMacroTargetChange() {
+  macroTargets = {
+    protein: Math.max(1, parseInt(document.getElementById('target-p').value, 10) || 150),
+    carbs:   Math.max(1, parseInt(document.getElementById('target-c').value, 10) || 250),
+    fat:     Math.max(1, parseInt(document.getElementById('target-f').value, 10) || 65),
+  };
+  save('macro_targets', macroTargets);
+  updateMacros();
+}
+
+function updateMacros() {
+  const totalP   = Math.round(meals.reduce((s, m) => s + (m.protein || 0), 0));
+  const totalC   = Math.round(meals.reduce((s, m) => s + (m.carbs || 0), 0));
+  const totalF   = Math.round(meals.reduce((s, m) => s + (m.fat || 0), 0));
+  const totalCal = Math.round(meals.reduce((s, m) => s + (m.cal || 0), 0));
+
+  document.getElementById('legend-p').textContent = totalP + 'g';
+  document.getElementById('legend-c').textContent = totalC + 'g';
+  document.getElementById('legend-f').textContent = totalF + 'g';
+  document.getElementById('donut-cal').textContent = totalCal.toLocaleString();
+
+  const tP = macroTargets.protein || 150;
+  const tC = macroTargets.carbs || 250;
+  const tF = macroTargets.fat || 65;
+
+  const pBar = document.getElementById('macro-p-bar');
+  const cBar = document.getElementById('macro-c-bar');
+  const fBar = document.getElementById('macro-f-bar');
+  if (pBar) pBar.style.width = Math.min((totalP / tP) * 100, 100) + '%';
+  if (cBar) cBar.style.width = Math.min((totalC / tC) * 100, 100) + '%';
+  if (fBar) fBar.style.width = Math.min((totalF / tF) * 100, 100) + '%';
+
+  document.getElementById('macro-p-val').textContent = `${totalP}g / ${tP}g`;
+  document.getElementById('macro-c-val').textContent = `${totalC}g / ${tC}g`;
+  document.getElementById('macro-f-val').textContent = `${totalF}g / ${tF}g`;
+}
+
+function drawDonut() {
+  const canvas = document.getElementById('donut-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const totalP = meals.reduce((s, m) => s + (m.protein || 0), 0);
+  const totalC = meals.reduce((s, m) => s + (m.carbs || 0), 0);
+  const totalF = meals.reduce((s, m) => s + (m.fat || 0), 0);
+  const total  = totalP + totalC + totalF;
+
+  ctx.clearRect(0, 0, 180, 180);
+  const cx = 90, cy = 90, r = 78, rIn = 50;
+
+  if (total === 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#e6f0ef';
+    ctx.fill();
+  } else {
+    const slices = [
+      { val: totalP, color: '#B2EDC5' },
+      { val: totalC, color: '#9DC0BC' },
+      { val: totalF, color: '#7C7287' },
+    ];
+    let start = -Math.PI / 2;
+    slices.forEach(s => {
+      const angle = (s.val / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, start + angle);
+      ctx.closePath();
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      start += angle;
+    });
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, rIn, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  updateMacros();
+}
+
+/* ════════════════════════════════════════════════════════════
+   WEEKLY MEAL PLANNER (WITH 1-CLICK LOG)
+════════════════════════════════════════════════════════════ */
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const PLANNER_KEY = 'meal_planner';
+let plannerData = load(PLANNER_KEY, {});
+
+function buildPlanner() {
+  const grid = document.getElementById('planner-grid');
+  const todayDow = (new Date().getDay() + 6) % 7; // 0=Mon
+  grid.innerHTML = '';
+
+  DAYS.forEach((day, di) => {
+    const card = document.createElement('div');
+    card.className = 'planner-day-card';
+    const hdr = document.createElement('div');
+    hdr.className = 'planner-day-header' + (di === todayDow ? ' today' : '');
+    hdr.textContent = day;
+    card.appendChild(hdr);
+
+    MEAL_SLOTS.forEach(slot => {
+      const key  = `${day}_${slot}`;
+      const wrap = document.createElement('div');
+      wrap.className = 'planner-slot';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'planner-slot-top';
+      const lbl = document.createElement('div');
+      lbl.className = 'planner-slot-label';
+      lbl.textContent = slot;
+
+      const logBtn = document.createElement('button');
+      logBtn.type = 'button';
+      logBtn.className = 'planner-log-btn';
+      logBtn.title = `Log this ${slot} to ${FitFuelStorage.formatDateLabel(activeDate)}`;
+      logBtn.textContent = '+ Log';
+      logBtn.style.display = plannerData[key] ? '' : 'none';
+      logBtn.addEventListener('click', () => logPlannedMeal(plannerData[key], slot));
+
+      topRow.appendChild(lbl);
+      topRow.appendChild(logBtn);
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = '—';
+      inp.value = plannerData[key] || '';
+      inp.addEventListener('input', () => {
+        plannerData[key] = inp.value;
+        save(PLANNER_KEY, plannerData);
+        logBtn.style.display = inp.value.trim() ? '' : 'none';
+      });
+
+      wrap.appendChild(topRow);
+      wrap.appendChild(inp);
+      card.appendChild(wrap);
+    });
+    grid.appendChild(card);
+  });
+}
+
+function logPlannedMeal(text, slot) {
+  const clean = (text || '').trim();
+  if (!clean) return;
+
+  // Check if text includes kcal (e.g. "Oatmeal & Berries (350 kcal)") or matches library
+  const calMatch = clean.match(/(\d+)\s*k?cal/i);
+  const nameOnly = clean.replace(/\(?\d+\s*k?cal\)?/i, '').trim();
+  const libMatch = foodLibrary.find(f =>
+    f.name.toLowerCase().includes(nameOnly.toLowerCase()) ||
+    nameOnly.toLowerCase().includes(f.name.toLowerCase().split('(')[0].trim())
+  );
+
+  if (calMatch) {
+    const cal = parseInt(calMatch[1], 10);
+    // Estimate balanced macros if not in library
+    const protein = libMatch ? libMatch.protein : Math.round((cal * 0.28) / 4);
+    const carbs   = libMatch ? libMatch.carbs   : Math.round((cal * 0.44) / 4);
+    const fat     = libMatch ? libMatch.fat     : Math.round((cal * 0.28) / 9);
+    meals.push({ name: nameOnly || clean, cal, protein, carbs, fat, slot });
+    save(`meals_${activeDate}`, meals);
+    renderCalories();
+    showToast(`Logged "${nameOnly || clean}" (${cal} kcal) to ${slot}`);
+  } else if (libMatch) {
+    meals.push({ name: libMatch.name, cal: libMatch.cal, protein: libMatch.protein, carbs: libMatch.carbs, fat: libMatch.fat, slot });
+    save(`meals_${activeDate}`, meals);
+    renderCalories();
+    showToast(`Logged "${libMatch.name}" (${libMatch.cal} kcal) to ${slot}`);
+  } else {
+    // Switch to Calorie Counter and prefill manual form so user can add calories
+    switchPanel('panel-calories');
+    document.getElementById('meal-name').value = clean;
+    document.getElementById('meal-slot').value = slot;
+    document.getElementById('meal-cal').focus();
+    showToast(`Prefilled "${clean}" — enter calories to log!`);
+  }
+}
+
+function clearMealPlan() {
+  if (!confirm('Clear all meals from your weekly planner?')) return;
+  plannerData = {};
+  save(PLANNER_KEY, plannerData);
+  buildPlanner();
+  showToast('Meal planner cleared');
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROGRESS TRACKER & BACKUP / RESTORE
+════════════════════════════════════════════════════════════ */
+let weightLog = load('weight_log', []);
+
+function logWeight() {
+  const kg = parseFloat(document.getElementById('weight-input').value);
+  if (!kg || kg < 20 || kg > 300) {
+    showToast('Enter a valid weight (20–300 kg).');
+    return;
+  }
+  const today = FitFuelStorage.getLocalDateKey();
+  const existing = weightLog.find(e => e.date === today);
+  if (existing) existing.kg = kg;
+  else weightLog.push({ date: today, kg });
+  weightLog.sort((a, b) => a.date.localeCompare(b.date));
+  save('weight_log', weightLog);
+  document.getElementById('weight-input').value = '';
+  drawCharts();
+  showToast(`Saved weight: ${kg} kg`);
+}
+
+function calcStreak() {
+  let streak = 0;
+  let key = FitFuelStorage.getLocalDateKey();
+  // Allow streak to still count if user logged yesterday but hasn't logged today yet
+  if (load(`meals_${key}`, []).length === 0) {
+    key = FitFuelStorage.shiftDateKey(key, -1);
+  }
+  while (true) {
+    const m = load(`meals_${key}`, []);
+    if (!m || m.length === 0) break;
+    streak++;
+    key = FitFuelStorage.shiftDateKey(key, -1);
+  }
+  return streak;
+}
+
+function getLast7DayCalories() {
+  const result = [];
+  const today = FitFuelStorage.getLocalDateKey();
+  for (let i = 6; i >= 0; i--) {
+    const key = FitFuelStorage.shiftDateKey(today, -i);
+    const ms  = load(`meals_${key}`, []);
+    const dt  = FitFuelStorage.parseDateKey(key);
+    result.push({
+      date: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+      cal:  ms.reduce((s, m) => s + (m.cal || 0), 0),
+    });
+  }
+  return result;
+}
+
+function renderProgress() {
+  const lastW = weightLog.length ? weightLog[weightLog.length - 1].kg : null;
+  document.getElementById('prog-current-weight').textContent = lastW ? lastW + ' kg' : '—';
+  document.getElementById('prog-streak').textContent = calcStreak() + ' 🔥';
+  const last7 = getLast7DayCalories();
+  const loggedDays = last7.filter(d => d.cal > 0);
+  const avg = loggedDays.length
+    ? loggedDays.reduce((s, d) => s + d.cal, 0) / loggedDays.length
+    : 0;
+  document.getElementById('prog-avg-cal').textContent = avg > 0 ? Math.round(avg).toLocaleString() + ' kcal' : '—';
+}
+
+function drawCharts() {
+  renderProgress();
+  const last7Cal = getLast7DayCalories();
+
+  const wCanvas = document.getElementById('weight-chart');
+  const wCtx    = wCanvas.getContext('2d');
+  const recent  = weightLog.slice(-14);
+  drawBarChart(
+    wCtx, wCanvas,
+    recent.map(e => FitFuelStorage.parseDateKey(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+    recent.map(e => e.kg),
+    '#9DC0BC', 'kg', 'No weight entries yet'
+  );
+
+  const cCanvas = document.getElementById('calorie-chart');
+  const cCtx    = cCanvas.getContext('2d');
+  drawBarChart(
+    cCtx, cCanvas,
+    last7Cal.map(d => d.date),
+    last7Cal.map(d => d.cal),
+    '#B2EDC5', 'kcal', 'Log meals to see your 7-day trend'
+  );
+}
+
+function drawBarChart(ctx, canvas, labels, data, color, unit, emptyMsg) {
+  const W = Math.max((canvas.parentElement.clientWidth || 320) - 32, 260);
+  const H = 200;
+  canvas.width = W;
+  canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+
+  if (!labels.length || data.every(v => v === 0)) {
+    ctx.fillStyle = 'rgba(124,114,135,0.65)';
+    ctx.font = '13px Plus Jakarta Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(emptyMsg, W / 2, H / 2);
+    return;
+  }
+
+  const pad = { top: 20, right: 20, bottom: 40, left: 54 };
+  const cw  = W - pad.left - pad.right;
+  const ch  = H - pad.top - pad.bottom;
+  const max = Math.max(...data, 1);
+  const barW = Math.min(Math.max((cw / labels.length) - 10, 10), 48);
+
+  ctx.strokeStyle = 'rgba(124,114,135,0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + ch - (ch * i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(71,65,79,0.55)';
+    ctx.font = '11px Plus Jakarta Sans, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(max * i / 4) + (i === 4 ? ' ' + unit : ''), pad.left - 6, y + 4);
+  }
+
+  data.forEach((val, i) => {
+    const x  = pad.left + i * (cw / labels.length) + (cw / labels.length - barW) / 2;
+    const bh = val > 0 ? (val / max) * ch : 0;
+    const y  = pad.top + ch - bh;
+
+    const grad = ctx.createLinearGradient(x, y, x, y + bh);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, color + '88');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, 4);
+    else ctx.rect(x, y, barW, bh);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(71,65,79,0.65)';
+    ctx.font = '10px Plus Jakarta Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], x + barW / 2, H - pad.bottom + 15);
+  });
+}
+
+function exportBackup() {
+  const payload = FitFuelStorage.exportUserData(EMAIL_KEY);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `fitfuel-backup-${FitFuelStorage.getLocalDateKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  const st = document.getElementById('backup-status');
+  st.textContent = '✓ Backup downloaded!';
+  st.className = 'voice-status success';
+}
+
+function importBackup(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const res = FitFuelStorage.importUserData(reader.result, EMAIL_KEY);
+    const st  = document.getElementById('backup-status');
+    if (res.ok) {
+      st.textContent = `✓ Restored ${res.count} data entries! Reloading...`;
+      st.className = 'voice-status success';
+      setTimeout(() => location.reload(), 900);
+    } else {
+      st.textContent = '✕ ' + res.msg;
+      st.className = 'voice-status error';
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+/* ════════════════════════════════════════════════════════════
+   QUICK ADD — SEARCHABLE FOOD LIBRARY & SERVING MODAL
+════════════════════════════════════════════════════════════ */
+const DEFAULT_FOODS = [
+  { emoji: '🥚', name: 'Boiled Egg', cal: 78, protein: 6, carbs: 1, fat: 5, cat: 'breakfast', servingGrams: 50 },
+  { emoji: '🍳', name: 'Scrambled Eggs (2)', cal: 180, protein: 12, carbs: 2, fat: 14, cat: 'breakfast', servingGrams: 100 },
+  { emoji: '🥞', name: 'Pancakes (2)', cal: 220, protein: 6, carbs: 38, fat: 6, cat: 'breakfast', servingGrams: 90 },
+  { emoji: '🍞', name: 'White Toast (1 slice)', cal: 80, protein: 3, carbs: 16, fat: 1, cat: 'breakfast', servingGrams: 30 },
+  { emoji: '🥣', name: 'Oatmeal (1 cup)', cal: 150, protein: 5, carbs: 27, fat: 3, cat: 'breakfast', servingGrams: 240 },
+  { emoji: '🥛', name: 'Whole Milk (1 cup)', cal: 149, protein: 8, carbs: 12, fat: 8, cat: 'breakfast', servingGrams: 244 },
+  { emoji: '🫐', name: 'Blueberries (½ cup)', cal: 42, protein: 1, carbs: 11, fat: 0, cat: 'breakfast', servingGrams: 74 },
+  { emoji: '🍌', name: 'Banana (medium)', cal: 105, protein: 1, carbs: 27, fat: 0, cat: 'breakfast', servingGrams: 118 },
+  { emoji: '🍗', name: 'Chicken Breast (100g)', cal: 165, protein: 31, carbs: 0, fat: 4, cat: 'protein', servingGrams: 100 },
+  { emoji: '🥩', name: 'Ground Beef (100g)', cal: 215, protein: 26, carbs: 0, fat: 12, cat: 'protein', servingGrams: 100 },
+  { emoji: '🐟', name: 'Salmon (100g)', cal: 208, protein: 20, carbs: 0, fat: 13, cat: 'protein', servingGrams: 100 },
+  { emoji: '🦐', name: 'Shrimp (100g)', cal: 99, protein: 24, carbs: 0, fat: 1, cat: 'protein', servingGrams: 100 },
+  { emoji: '🥚', name: 'Egg White (3 large)', cal: 51, protein: 11, carbs: 1, fat: 0, cat: 'protein', servingGrams: 99 },
+  { emoji: '🫘', name: 'Black Beans (½ cup)', cal: 114, protein: 8, carbs: 20, fat: 0, cat: 'protein', servingGrams: 86 },
+  { emoji: '🧀', name: 'Cheddar Cheese (30g)', cal: 120, protein: 7, carbs: 0, fat: 10, cat: 'protein', servingGrams: 30 },
+  { emoji: '🥜', name: 'Peanut Butter (2 tbsp)', cal: 190, protein: 8, carbs: 6, fat: 16, cat: 'protein', servingGrams: 32 },
+  { emoji: '🍚', name: 'White Rice (1 cup)', cal: 206, protein: 4, carbs: 45, fat: 0, cat: 'carbs', servingGrams: 186 },
+  { emoji: '🍝', name: 'Cooked Pasta (1 cup)', cal: 220, protein: 8, carbs: 43, fat: 1, cat: 'carbs', servingGrams: 140 },
+  { emoji: '🥔', name: 'Baked Potato (medium)', cal: 161, protein: 4, carbs: 37, fat: 0, cat: 'carbs', servingGrams: 173 },
+  { emoji: '🍠', name: 'Sweet Potato (medium)', cal: 130, protein: 2, carbs: 30, fat: 0, cat: 'carbs', servingGrams: 130 },
+  { emoji: '🌽', name: 'Corn (½ cup)', cal: 66, protein: 2, carbs: 15, fat: 1, cat: 'carbs', servingGrams: 82 },
+  { emoji: '🫓', name: 'Whole-wheat Bread (1)', cal: 81, protein: 4, carbs: 15, fat: 1, cat: 'carbs', servingGrams: 28 },
+  { emoji: '🥐', name: 'Croissant (1)', cal: 231, protein: 5, carbs: 26, fat: 12, cat: 'carbs', servingGrams: 57 },
+  { emoji: '🥣', name: 'Quinoa (½ cup)', cal: 111, protein: 4, carbs: 20, fat: 2, cat: 'carbs', servingGrams: 93 },
+  { emoji: '🍎', name: 'Apple (medium)', cal: 95, protein: 0, carbs: 25, fat: 0, cat: 'snacks', servingGrams: 182 },
+  { emoji: '🍊', name: 'Orange (medium)', cal: 62, protein: 1, carbs: 15, fat: 0, cat: 'snacks', servingGrams: 131 },
+  { emoji: '🥑', name: 'Avocado (½)', cal: 120, protein: 1, carbs: 6, fat: 11, cat: 'snacks', servingGrams: 100 },
+  { emoji: '🥕', name: 'Carrots (100g)', cal: 41, protein: 1, carbs: 10, fat: 0, cat: 'snacks', servingGrams: 100 },
+  { emoji: '🍫', name: 'Dark Chocolate (30g)', cal: 170, protein: 2, carbs: 13, fat: 12, cat: 'snacks', servingGrams: 30 },
+  { emoji: '🧆', name: 'Hummus (2 tbsp)', cal: 70, protein: 2, carbs: 6, fat: 4, cat: 'snacks', servingGrams: 30 },
+  { emoji: '🍿', name: 'Popcorn (3 cups)', cal: 93, protein: 3, carbs: 19, fat: 1, cat: 'snacks', servingGrams: 24 },
+  { emoji: '🌰', name: 'Mixed Nuts (30g)', cal: 172, protein: 5, carbs: 6, fat: 15, cat: 'snacks', servingGrams: 30 },
+  { emoji: '☕', name: 'Black Coffee', cal: 2, protein: 0, carbs: 0, fat: 0, cat: 'drinks', servingGrams: 240 },
+  { emoji: '🧃', name: 'Orange Juice (200ml)', cal: 88, protein: 1, carbs: 21, fat: 0, cat: 'drinks', servingGrams: 200 },
+  { emoji: '🧋', name: 'Whole Milk Latte', cal: 190, protein: 10, carbs: 19, fat: 7, cat: 'drinks', servingGrams: 240 },
+  { emoji: '🥤', name: 'Cola (355ml can)', cal: 140, protein: 0, carbs: 39, fat: 0, cat: 'drinks', servingGrams: 355 },
+  { emoji: '🍵', name: 'Green Tea (unsugared)', cal: 2, protein: 0, carbs: 0, fat: 0, cat: 'drinks', servingGrams: 240 },
+  { emoji: '🥛', name: 'Skim Milk (200ml)', cal: 70, protein: 7, carbs: 10, fat: 0, cat: 'drinks', servingGrams: 200 },
+  { emoji: '💧', name: 'Protein Shake (1 scoop)', cal: 120, protein: 25, carbs: 4, fat: 2, cat: 'drinks', servingGrams: 30 },
+  { emoji: '🧉', name: 'Sports Drink (500ml)', cal: 130, protein: 0, carbs: 34, fat: 0, cat: 'drinks', servingGrams: 500 },
+];
+
+const FOOD_LIB_KEY = 'food_library';
+let foodLibrary = load(FOOD_LIB_KEY, null);
+if (foodLibrary === null) {
+  foodLibrary = DEFAULT_FOODS.map((f, i) => ({ ...f, id: 'default_' + i }));
+  save(FOOD_LIB_KEY, foodLibrary);
+}
+
+function saveLibrary() { save(FOOD_LIB_KEY, foodLibrary); }
+
+function addToLibrary(name, cal, protein, carbs, fat, cat = 'custom', emoji = '🍴') {
+  const key = name.trim().toLowerCase();
+  if (foodLibrary.find(f => f.name.trim().toLowerCase() === key)) return;
+  foodLibrary.push({ id: 'u_' + Date.now() + '_' + Math.floor(Math.random() * 1000), emoji, name: name.trim(), cal, protein, carbs, fat, cat });
+  saveLibrary();
+}
+
+function removeFromLibrary(id) {
+  foodLibrary = foodLibrary.filter(f => f.id !== id);
+  saveLibrary();
+  renderQuickAdd();
+}
+
+let currentCat = 'all';
+let searchQuery = '';
+
+function renderQuickAdd() {
+  const grid = document.getElementById('quick-add-grid');
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = foodLibrary.filter(f => {
+    const matchCat = currentCat === 'all' || f.cat === currentCat;
+    const matchQ   = !q || f.name.toLowerCase().includes(q) || (f.cat && f.cat.includes(q));
+    return matchCat && matchQ;
+  });
+
+  grid.innerHTML = '';
+  if (filtered.length === 0) {
+    grid.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;padding:1rem 0;">No matching foods found. Log a meal manually to save it here!</p>';
+    return;
+  }
+
+  filtered.forEach(food => {
+    const chip = document.createElement('div');
+    chip.className = 'qa-chip';
+    const isUserFood = food.id && food.id.startsWith('u_');
+    chip.innerHTML = `
+      ${isUserFood ? `<button class="qa-del" title="Remove from library" onclick="removeFromLibrary('${food.id}')">&#x2715;</button>` : ''}
+      <span class="qa-emoji">${food.emoji}</span>
+      <span class="qa-name">${FitFuelStorage.escapeHtml(food.name)}</span>
+      <span class="qa-cal">${food.cal} kcal</span>`;
+    chip.addEventListener('click', e => {
+      if (e.target.closest('.qa-del')) return;
+      openServingModal(food);
+    });
+    grid.appendChild(chip);
+  });
+}
+
+document.getElementById('qa-search').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  renderQuickAdd();
+});
+
+document.getElementById('quick-filters').addEventListener('click', e => {
+  const btn = e.target.closest('.qa-filter');
+  if (!btn) return;
+  document.querySelectorAll('.qa-filter').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCat = btn.dataset.cat;
+  renderQuickAdd();
+});
+
+/* ── Serving sizing modal ────────────────────────────────── */
+let currentServingFood = null;
+let currentUnit = 'servings';
+
+function openServingModal(food) {
+  currentServingFood = food;
+  currentUnit = 'servings';
+
+  document.getElementById('sm-emoji').textContent = food.emoji;
+  document.getElementById('sm-name').textContent  = food.name;
+  document.getElementById('sm-base').textContent  = `1 serving = ${food.cal} kcal`;
+  document.getElementById('sm-amount').value = '1';
+  document.getElementById('sm-slot').value = food.cat === 'breakfast' ? 'Breakfast' : getDefaultMealSlot();
+
+  const hasGrams = !!food.servingGrams;
+  const isLiquid = food.cat === 'drinks';
+  document.querySelector('.sm-unit[data-unit="g"]').style.display  = hasGrams && !isLiquid ? '' : 'none';
+  document.querySelector('.sm-unit[data-unit="kg"]').style.display = hasGrams && !isLiquid ? '' : 'none';
+  document.querySelector('.sm-unit[data-unit="oz"]').style.display = hasGrams ? '' : 'none';
+  document.getElementById('sm-ml-btn').style.display               = isLiquid ? '' : 'none';
+
+  document.querySelectorAll('.sm-unit').forEach(b => b.classList.remove('active'));
+  document.querySelector('.sm-unit[data-unit="servings"]').classList.add('active');
+  document.getElementById('sm-amount-label').textContent = 'Number of servings';
+
+  previewServing();
+  document.getElementById('serving-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeServingModal() {
+  document.getElementById('serving-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+  currentServingFood = null;
+}
+
+document.getElementById('serving-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('serving-overlay')) closeServingModal();
+});
+
+document.getElementById('sm-units').addEventListener('click', e => {
+  const btn = e.target.closest('.sm-unit');
+  if (!btn || !currentServingFood) return;
+  document.querySelectorAll('.sm-unit').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentUnit = btn.dataset.unit;
+  const food = currentServingFood;
+  const inp  = document.getElementById('sm-amount');
+
+  if (currentUnit === 'servings') {
+    document.getElementById('sm-amount-label').textContent = 'Number of servings';
+    inp.step = '0.1'; inp.value = '1';
+  } else if (currentUnit === 'g') {
+    document.getElementById('sm-amount-label').textContent = 'Amount in grams (g)';
+    inp.step = '1'; inp.value = food.servingGrams || 100;
+  } else if (currentUnit === 'kg') {
+    document.getElementById('sm-amount-label').textContent = 'Amount in kilograms (kg)';
+    inp.step = '0.01'; inp.value = food.servingGrams ? (food.servingGrams / 1000).toFixed(2) : '0.10';
+  } else if (currentUnit === 'oz') {
+    document.getElementById('sm-amount-label').textContent = 'Amount in ounces (oz)';
+    inp.step = '0.1'; inp.value = food.servingGrams ? (food.servingGrams / 28.35).toFixed(1) : '3.5';
+  } else if (currentUnit === 'ml') {
+    document.getElementById('sm-amount-label').textContent = 'Amount in millilitres (ml)';
+    inp.step = '1'; inp.value = food.servingGrams || 240;
+  }
+  previewServing();
+});
+
+function getServingScale() {
+  const food   = currentServingFood;
+  const amount = parseFloat(document.getElementById('sm-amount').value) || 0;
+  const base   = food.servingGrams || 100;
+
+  if (currentUnit === 'servings') return amount;
+  if (currentUnit === 'g')        return amount / base;
+  if (currentUnit === 'kg')       return (amount * 1000) / base;
+  if (currentUnit === 'oz')       return (amount * 28.35) / base;
+  if (currentUnit === 'ml')       return amount / base;
+  return 1;
+}
+
+function previewServing() {
+  const food = currentServingFood;
+  if (!food) return;
+  const s = getServingScale();
+  document.getElementById('sm-preview-cal').textContent = Math.round(food.cal * s).toLocaleString() + ' kcal';
+  document.getElementById('sm-preview-macros').textContent =
+    `P: ${Math.round(food.protein * s)}g \u00a0 C: ${Math.round(food.carbs * s)}g \u00a0 F: ${Math.round(food.fat * s)}g`;
+}
+
+function logServing() {
+  const food = currentServingFood;
+  if (!food) return;
+  const s    = getServingScale();
+  const slot = document.getElementById('sm-slot').value || getDefaultMealSlot();
+  meals.push({
+    name:    food.name,
+    cal:     Math.round(food.cal * s),
+    protein: Math.round(food.protein * s),
+    carbs:   Math.round(food.carbs * s),
+    fat:     Math.round(food.fat * s),
+    slot,
+  });
+  save(`meals_${activeDate}`, meals);
+  renderCalories();
+  closeServingModal();
+  showToast(`Logged "${food.name}" to ${slot}`);
+}
+
+/* ════════════════════════════════════════════════════════════
+   VOICE MEAL LOGGING (Web Speech API — cleaned regex)
+════════════════════════════════════════════════════════════ */
+let voicing = false;
+let recognition = null;
+
+function initSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return false;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = function (event) {
+    const transcript = event.results[0][0].transcript.toLowerCase().trim();
+    const st = document.getElementById('voice-status');
+    st.textContent = '✓ Heard: "' + transcript + '"';
+    st.className = 'voice-status success';
+
+    const calMatch     = transcript.match(/(\d+)\s*(?:kcal|calories|cal)\b/i);
+    const proteinMatch = transcript.match(/(\d+)\s*(?:g|grams)?\s*(?:protein|p)\b/i);
+    const carbsMatch   = transcript.match(/(\d+)\s*(?:g|grams)?\s*(?:carbs|carbohydrates|carb|c)\b/i);
+    const fatMatch     = transcript.match(/(\d+)\s*(?:g|grams)?\s*(?:fat|f)\b/i);
+
+    let nameRaw = transcript
+      .replace(/\d+\s*(?:g|grams)?\s*(?:kcal|calories|cal|protein|carbs|carbohydrates|carb|fat|p|c|f)\b/gi, '')
+      .replace(/\b(and|with|has|have|is|of)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const foodName = nameRaw.replace(/\b\w/g, c => c.toUpperCase());
+
+    if (foodName)     document.getElementById('meal-name').value    = foodName;
+    if (calMatch)     document.getElementById('meal-cal').value     = parseInt(calMatch[1], 10);
+    if (proteinMatch) document.getElementById('meal-protein').value = parseInt(proteinMatch[1], 10);
+    if (carbsMatch)   document.getElementById('meal-carbs').value   = parseInt(carbsMatch[1], 10);
+    if (fatMatch)     document.getElementById('meal-fat').value     = parseInt(fatMatch[1], 10);
+
+    setTimeout(() => { st.textContent = ''; st.className = 'voice-status'; }, 3500);
+    voicing = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+  };
+
+  recognition.onerror = function (event) {
+    const st = document.getElementById('voice-status');
+    st.textContent = 'Voice input error: ' + event.error;
+    st.className = 'voice-status error';
+    voicing = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+  };
+
+  recognition.onend = function () {
+    voicing = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+  };
+
+  return true;
+}
+
+function toggleVoiceInput() {
+  if (!recognition && !initSpeechRecognition()) {
+    const st = document.getElementById('voice-status');
+    st.textContent = 'Speech recognition not supported in this browser. Try Chrome or Edge.';
+    st.className = 'voice-status error';
+    return;
+  }
+  if (voicing) {
+    recognition.stop();
+    voicing = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+    document.getElementById('voice-status').textContent = '';
+    document.getElementById('voice-status').className = 'voice-status';
+    return;
+  }
+  voicing = true;
+  document.getElementById('mic-btn').classList.add('listening');
+  document.getElementById('voice-status').textContent =
+    '🎤 Listening... Say e.g. "Chicken breast 300 calories 30 protein 10 carbs 5 fat"';
+  document.getElementById('voice-status').className = 'voice-status listening';
+  recognition.start();
+}
+
+/* ── Initialise Dashboard ────────────────────────────────── */
+syncDateUI();
+renderCalories();
+renderWater();
+renderQuickAdd();
+buildPlanner();
+initSpeechRecognition();
+
+// Support ?q=... search handoff from landing page navbar
+const initialQuery = new URLSearchParams(location.search).get('q');
+if (initialQuery) {
+  document.getElementById('qa-search').value = initialQuery;
+  searchQuery = initialQuery;
+  renderQuickAdd();
+}
+
+// Notify if Calculator targets were just applied
+if (new URLSearchParams(location.search).get('applied') === '1') {
+  showToast('✅ Calculator targets applied to your dashboard!');
+}

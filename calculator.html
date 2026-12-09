@@ -168,7 +168,11 @@
           * Estimates are based on the Mifflin-St Jeor equation. Macros assume 30% protein, 40% carbs, 30% fat. Consult a healthcare professional for personalized advice.
         </p>
 
-        <button class="btn-calc" onclick="resetForm()" style="background:var(--mint);color:var(--purple-dark);margin-top:1rem;">
+        <button class="btn-calc" id="btn-apply-dashboard" onclick="applyToDashboard()" style="margin-top:1rem;">
+          ✅ Apply Targets to Dashboard
+        </button>
+
+        <button class="btn-calc" onclick="resetForm()" style="background:var(--mint);color:var(--purple-dark);margin-top:0.6rem;">
           Calculate Again
         </button>
       </div>
@@ -244,8 +248,24 @@
     </div>
   </footer>
 
+  <script src="js/storage.js"></script>
   <script src="auth.js"></script>
   <script>
+    let lastCalculated = null;
+
+    // Update profile strip dynamically
+    (function syncCalcStrip() {
+      const pct = FitFuelStorage.getProfileProgress();
+      const fill = document.querySelector('.profile-progress-bar-fill');
+      const lbl  = document.querySelector('.profile-progress-strip-label');
+      if (fill) fill.style.width = Math.max(pct, 25) + '%';
+      if (lbl && Auth.getUser()) {
+        lbl.innerHTML = pct === 100
+          ? '✅ Profile complete! Calculate below to update your dashboard targets.'
+          : `🧮 Calculate below and click <strong>Apply Targets to Dashboard</strong> — <strong>${pct}% profile done</strong>`;
+      }
+    })();
+
     function showError(id, show) {
       document.getElementById(id).style.display = show ? 'block' : 'none';
     }
@@ -320,10 +340,22 @@
       document.getElementById('macro-c').textContent       = carbG;
       document.getElementById('macro-f').textContent       = fatG;
 
+      lastCalculated = { calGoal: tdee, protein: proteinG, carbs: carbG, fat: fatG, weight };
+
       document.getElementById('placeholder').style.display = 'none';
       const res = document.getElementById('results');
       res.classList.add('visible');
       res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function applyToDashboard() {
+      if (!lastCalculated) return;
+      const applied = FitFuelStorage.applyTargets(lastCalculated);
+      if (applied) {
+        location.href = 'dashboard.html?applied=1';
+      } else {
+        Auth.openModal('signup-modal');
+      }
     }
 
     function resetForm() {
@@ -342,7 +374,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js');
+        navigator.serviceWorker.register('./sw.js');
       });
     }
   </script>

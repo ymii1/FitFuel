@@ -361,6 +361,19 @@ const Auth = (() => {
   function requireAuth(redirectTo = 'index.html') {
     if (!getUser()) {
       location.href = redirectTo + '?auth=required';
+      return;
+    }
+    // When Supabase Auth is active, also verify JWT server-side via getUser()
+    if (typeof FitFuelCloud !== 'undefined' && FitFuelCloud.isConfigured()) {
+      const sb = FitFuelCloud.getClient();
+      sb.auth.getUser().then(({ data, error }) => {
+        if (error || !data || !data.user) {
+          logout();
+          location.href = redirectTo + '?auth=required';
+        }
+      }).catch(() => {
+        // Stay usable offline with cached session when network is unavailable
+      });
     }
   }
 

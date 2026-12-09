@@ -66,6 +66,103 @@
   --t-modal: 220ms;
 }
 
+/* Dark Mode — Deliberate Monochrome Surfaces + Hairline Borders */
+[data-theme="dark"] {
+  --bg-canvas: #0c0d0e;
+  --bg-surface: #141618;
+  --bg-subtle: #1c1f22;
+  --border-subtle: #262a2e;
+  --border-hover: #3a4046;
+
+  --accent-primary: #22c58b;
+  --accent-hover: #1aad79;
+  --accent-soft: rgba(34, 197, 139, 0.12);
+  --accent-border: rgba(34, 197, 139, 0.34);
+
+  --water-accent: #38bdf8;
+  --water-soft: rgba(56, 189, 248, 0.14);
+
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .navbar {
+  background: rgba(12, 13, 14, 0.88);
+}
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-mint,
+[data-theme="dark"] .btn-add-meal,
+[data-theme="dark"] .btn-calc,
+[data-theme="dark"] .btn-auth,
+[data-theme="dark"] .btn-cta-submit,
+[data-theme="dark"] .btn-parse-ai,
+[data-theme="dark"] .btn-save-key {
+  color: #091410;
+}
+[data-theme="dark"] .qa-filter.active,
+[data-theme="dark"] .sm-unit.active,
+[data-theme="dark"] .ai-msg-user .ai-msg-bubble {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  color: #0c0d0e;
+}
+[data-theme="dark"] .cta-section,
+[data-theme="dark"] .about-cta {
+  background: #142b22;
+  border: 1px solid var(--accent-border);
+}
+[data-theme="dark"] .cta-section h2,
+[data-theme="dark"] .about-cta h2 {
+  color: #f4f4f5;
+}
+[data-theme="dark"] .btn-white {
+  background: var(--accent-primary);
+  color: #091410;
+}
+[data-theme="dark"] .btn-white:hover {
+  background: var(--accent-hover);
+}
+[data-theme="dark"] .nav-logo img,
+[data-theme="dark"] .auth-modal-logo img {
+  filter: brightness(1.15);
+}
+[data-theme="dark"] .ff-toast {
+  background: #f4f4f5;
+  color: #0c0d0e;
+}
+
+.theme-toggle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), transform 60ms var(--ease-out);
+}
+.theme-toggle-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+.theme-toggle-btn:active {
+  transform: scale(0.95);
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
@@ -1815,10 +1912,13 @@ footer {
 .backup-card p { font-size: 0.84rem; color: var(--text-secondary); }
 .backup-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-/* Toast */
+/* Toast with optional Undo action */
 .ff-toast {
   position: fixed;
   bottom: 1.5rem; right: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
   background: var(--text-primary);
   color: #ffffff;
   padding: 0.65rem 1.1rem;
@@ -1832,7 +1932,34 @@ footer {
   transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
   z-index: 999;
 }
-.ff-toast.show { opacity: 1; transform: translateY(0); }
+.ff-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.ff-toast-undo {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+[data-theme="dark"] .ff-toast-undo {
+  border-color: rgba(12, 13, 14, 0.35);
+}
+.ff-toast-undo:hover { opacity: 0.8; }
+
+.water-goal-input {
+  width: 62px;
+  border: none;
+  border-bottom: 1px solid var(--border-hover);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-left: 0.25rem;
+}
 
 /* Fade-in utility */
 .fade-in { opacity: 1; }

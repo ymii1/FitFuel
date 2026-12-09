@@ -13,15 +13,32 @@ const EMAIL_KEY = user ? user.email : '__guest__';
 const load = (k, def) => FitFuelStorage.load(k, def, EMAIL_KEY);
 const save = (k, v)   => FitFuelStorage.save(k, v, EMAIL_KEY);
 
-/* ── Toast helper ────────────────────────────────────────── */
+/* ── Toast helper (with optional Undo action) ────────────── */
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, onUndo = null) {
   const el = document.getElementById('ff-toast');
   if (!el) return;
-  el.textContent = msg;
+  el.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  el.appendChild(span);
+
+  if (typeof onUndo === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ff-toast-undo';
+    btn.textContent = 'Undo';
+    btn.addEventListener('click', () => {
+      onUndo();
+      el.classList.remove('show');
+      clearTimeout(toastTimer);
+    });
+    el.appendChild(btn);
+  }
+
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), onUndo ? 5000 : 2600);
 }
 
 /* ── Sidebar user info ───────────────────────────────────── */
@@ -70,10 +87,10 @@ document.querySelectorAll('.dash-nav a[data-panel]').forEach(link => {
 ════════════════════════════════════════════════════════════ */
 let activeDate = FitFuelStorage.getLocalDateKey();
 let calGoal    = load('cal_goal', 2000);
+let waterGoalMl = load('water_goal', 2000);
 let macroTargets = load('macro_targets', { protein: 150, carbs: 250, fat: 65 });
 let meals      = load(`meals_${activeDate}`, []);
 let waterMl    = load(`water_${activeDate}`, 0);
-const WATER_GOAL_ML = 2000;
 
 function syncDateUI() {
   const today = FitFuelStorage.getLocalDateKey();
@@ -234,9 +251,19 @@ function addMeal() {
 }
 
 function deleteMeal(i) {
+  const removed = meals[i];
+  if (!removed) return;
+  const targetDate = activeDate;
   meals.splice(i, 1);
-  save(`meals_${activeDate}`, meals);
+  save(`meals_${targetDate}`, meals);
   renderCalories();
+  showToast(`Removed "${removed.name}"`, () => {
+    const targetList = targetDate === activeDate ? meals : load(`meals_${targetDate}`, []);
+    targetList.splice(Math.min(i, targetList.length), 0, removed);
+    save(`meals_${targetDate}`, targetList);
+    if (targetDate === activeDate) renderCalories();
+    showToast(`Restored "${removed.name}"`);
+  });
 }
 
 function copyPreviousDayMeals() {
@@ -308,11 +335,25 @@ document.getElementById('edit-meal-overlay').addEventListener('click', e => {
 /* ════════════════════════════════════════════════════════════
    WATER TRACKER
 ════════════════════════════════════════════════════════════ */
+const waterGoalInput = document.getElementById('water-goal-input');
+if (waterGoalInput) {
+  waterGoalInput.value = waterGoalMl;
+  waterGoalInput.addEventListener('change', () => {
+    const v = parseInt(waterGoalInput.value, 10);
+    if (v >= 500 && v <= 10000) {
+      waterGoalMl = v;
+      save('water_goal', v);
+      renderWater();
+      showToast(`Water goal updated to ${v.toLocaleString()} ml`);
+    }
+  });
+}
+
 function renderWater() {
   const glasses = (waterMl / 250).toFixed(waterMl % 250 === 0 ? 0 : 1);
-  const pct = Math.min((waterMl / WATER_GOAL_ML) * 100, 100);
+  const pct = Math.min((waterMl / waterGoalMl) * 100, 100);
   document.getElementById('water-val').textContent =
-    `${waterMl.toLocaleString()} / ${WATER_GOAL_ML.toLocaleString()} ml (${glasses} glasses)`;
+    `${waterMl.toLocaleString()} / ${waterGoalMl.toLocaleString()} ml (${glasses} glasses)`;
   document.getElementById('water-bar').style.width = pct + '%';
 }
 
@@ -366,6 +407,7 @@ function drawDonut() {
   const canvas = document.getElementById('donut-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   const totalP = meals.reduce((s, m) => s + (m.protein || 0), 0);
   const totalC = meals.reduce((s, m) => s + (m.carbs || 0), 0);
   const totalF = meals.reduce((s, m) => s + (m.fat || 0), 0);
@@ -377,13 +419,13 @@ function drawDonut() {
   if (total === 0) {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#efede8';
+    ctx.fillStyle = isDark ? '#262a2e' : '#efede8';
     ctx.fill();
   } else {
     const slices = [
-      { val: totalP, color: '#1b5e43' },
+      { val: totalP, color: isDark ? '#22c58b' : '#1b5e43' },
       { val: totalC, color: '#6ba88e' },
-      { val: totalF, color: '#a8a29e' },
+      { val: totalF, color: isDark ? '#71717a' : '#a8a29e' },
     ];
     let start = -Math.PI / 2;
     slices.forEach(s => {
@@ -400,7 +442,7 @@ function drawDonut() {
 
   ctx.beginPath();
   ctx.arc(cx, cy, rIn, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = isDark ? '#141618' : '#ffffff';
   ctx.fill();
 
   updateMacros();
@@ -602,6 +644,7 @@ function drawCharts() {
 }
 
 function drawBarChart(ctx, canvas, labels, data, color, unit, emptyMsg) {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   const W = Math.max((canvas.parentElement.clientWidth || 320) - 32, 260);
   const H = 200;
   canvas.width = W;
@@ -609,7 +652,7 @@ function drawBarChart(ctx, canvas, labels, data, color, unit, emptyMsg) {
   ctx.clearRect(0, 0, W, H);
 
   if (!labels.length || data.every(v => v === 0)) {
-    ctx.fillStyle = 'rgba(124,114,135,0.65)';
+    ctx.fillStyle = isDark ? 'rgba(161,161,170,0.75)' : 'rgba(124,114,135,0.65)';
     ctx.font = '13px Plus Jakarta Sans, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(emptyMsg, W / 2, H / 2);
@@ -622,13 +665,13 @@ function drawBarChart(ctx, canvas, labels, data, color, unit, emptyMsg) {
   const max = Math.max(...data, 1);
   const barW = Math.min(Math.max((cw / labels.length) - 10, 10), 48);
 
-  ctx.strokeStyle = 'rgba(124,114,135,0.12)';
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(124,114,135,0.12)';
   ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = pad.top + ch - (ch * i / 4);
     ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
-    ctx.fillStyle = 'rgba(71,65,79,0.55)';
-    ctx.font = '11px Plus Jakarta Sans, sans-serif';
+    ctx.fillStyle = isDark ? 'rgba(161,161,170,0.85)' : 'rgba(71,65,79,0.55)';
+    ctx.font = '11px JetBrains Mono, monospace';
     ctx.textAlign = 'right';
     ctx.fillText(Math.round(max * i / 4) + (i === 4 ? ' ' + unit : ''), pad.left - 6, y + 4);
   }
@@ -647,7 +690,7 @@ function drawBarChart(ctx, canvas, labels, data, color, unit, emptyMsg) {
     else ctx.rect(x, y, barW, bh);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(71,65,79,0.65)';
+    ctx.fillStyle = isDark ? 'rgba(161,161,170,0.85)' : 'rgba(71,65,79,0.65)';
     ctx.font = '10px Plus Jakarta Sans, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(labels[i], x + barW / 2, H - pad.bottom + 15);
@@ -1125,3 +1168,32 @@ if (initialQuery) {
 if (new URLSearchParams(location.search).get('applied') === '1') {
   showToast('Calculator targets applied to your dashboard.');
 }
+
+/* ── QoL: Keyboard shortcuts & Theme chart redraw ────────── */
+['meal-name', 'meal-cal', 'meal-protein', 'meal-carbs', 'meal-fat'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMeal(); } });
+});
+
+const weightInp = document.getElementById('weight-input');
+if (weightInp) {
+  weightInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); logWeight(); } });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeServingModal();
+    closeEditModal();
+  } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    const qa = document.getElementById('qa-search');
+    if (qa && document.getElementById('panel-calories').classList.contains('active')) {
+      e.preventDefault();
+      qa.focus();
+    }
+  }
+});
+
+window.addEventListener('fitfuel:themechange', () => {
+  if (document.getElementById('panel-macros').classList.contains('active')) drawDonut();
+  if (document.getElementById('panel-progress').classList.contains('active')) drawCharts();
+});

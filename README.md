@@ -2,6 +2,8 @@
 
 FitFuel is a static, offline-ready nutrition tracker built with plain HTML, CSS, and JavaScript. Everything runs in the browser with no build step and no backend server.
 
+Live app: [ymii1.github.io/FitFuel](https://ymii1.github.io/FitFuel/)
+
 ![Version](https://img.shields.io/badge/version-2.0.0-1b5e43)
 ![PWA](https://img.shields.io/badge/PWA-installable-1b5e43)
 ![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20Vanilla%20JS-6ba88e)

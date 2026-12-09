@@ -10,6 +10,50 @@
 const Auth = (() => {
   const USERS_KEY   = 'fitfuel_users';
   const SESSION_KEY = 'fitfuel_session';
+  const THEME_KEY   = 'fitfuel_theme';
+
+  const ICON_SUN  = '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  const ICON_MOON = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+  function getTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0c0d0e' : '#1b5e43');
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      btn.innerHTML = theme === 'dark' ? ICON_SUN : ICON_MOON;
+      btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      btn.setAttribute('title', theme === 'dark' ? 'Light mode' : 'Dark mode');
+    });
+    window.dispatchEvent(new CustomEvent('fitfuel:themechange', { detail: { theme } }));
+  }
+
+  function toggleTheme() {
+    const next = getTheme() === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  }
+
+  function injectThemeToggle() {
+    const nav = document.querySelector('.navbar');
+    if (!nav || nav.querySelector('.theme-toggle-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-toggle-btn';
+    btn.addEventListener('click', toggleTheme);
+    const hamburger = nav.querySelector('.hamburger');
+    if (hamburger) nav.insertBefore(btn, hamburger);
+    else nav.appendChild(btn);
+    applyTheme(getTheme());
+  }
+
+  // Apply saved/system theme immediately on script load to prevent flash
+  applyTheme(getTheme());
 
   function getUsers() {
     try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); }
@@ -259,6 +303,7 @@ const Auth = (() => {
   function init() {
     ensureAuthModals();
     updateNav();
+    injectThemeToggle();
 
     // Hamburger menu toggle
     const hamburger = document.getElementById('hamburger');
@@ -349,5 +394,5 @@ const Auth = (() => {
     init();
   }
 
-  return { getUser, register, login, logout, requireAuth, openModal, closeModal };
+  return { getUser, register, login, logout, requireAuth, openModal, closeModal, getTheme, toggleTheme };
 })();

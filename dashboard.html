@@ -257,7 +257,10 @@
                 <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 Quick Add
               </span>
-              <input type="search" id="qa-search" class="qa-search-input" placeholder="Search foods..." aria-label="Search Quick Add foods" />
+              <div class="qa-search-row">
+                <input type="search" id="qa-search" class="qa-search-input" placeholder="Food name or barcode..." aria-label="Search foods or barcode" />
+                <button type="button" class="btn btn-outline btn-sm" id="btn-off-search" onclick="searchOpenFoodFacts()">Search Online</button>
+              </div>
             </div>
             <div class="quick-add-filters" id="quick-filters">
               <button class="qa-filter active" data-cat="all">All</button>
@@ -268,6 +271,7 @@
               <button class="qa-filter" data-cat="drinks">Drinks</button>
               <button class="qa-filter" data-cat="custom">My Foods</button>
             </div>
+            <div class="voice-status" id="off-status" style="margin-bottom:0.5rem;"></div>
             <div class="quick-add-grid" id="quick-add-grid"></div>
           </div>
 
@@ -381,6 +385,13 @@
           </div>
 
           <!-- GROUPED MEAL LIST -->
+          <div class="meal-log-toolbar">
+            <h3 class="meal-log-heading">Logged Meals</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-copy-prev" onclick="copyPreviousDayMeals()">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              Copy Previous Day
+            </button>
+          </div>
           <div class="meal-list" id="meal-list"></div>
 
           <p id="meal-empty" style="text-align:center;color:var(--text-muted);padding:2rem 0;font-size:0.9rem;">

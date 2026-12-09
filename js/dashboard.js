@@ -239,6 +239,29 @@ function deleteMeal(i) {
   renderCalories();
 }
 
+function copyPreviousDayMeals() {
+  const prevKey   = FitFuelStorage.shiftDateKey(activeDate, -1);
+  const prevLabel = FitFuelStorage.formatDateLabel(prevKey);
+  const prevMeals = load(`meals_${prevKey}`, []);
+  if (!prevMeals || prevMeals.length === 0) {
+    showToast(`No meals logged on ${prevLabel} to copy.`);
+    return;
+  }
+  prevMeals.forEach(m => {
+    meals.push({
+      name:    m.name,
+      cal:     m.cal || 0,
+      protein: m.protein || 0,
+      carbs:   m.carbs || 0,
+      fat:     m.fat || 0,
+      slot:    MEAL_SLOTS.includes(m.slot) ? m.slot : 'Snack',
+    });
+  });
+  save(`meals_${activeDate}`, meals);
+  renderCalories();
+  showToast(`Copied ${prevMeals.length} ${prevMeals.length === 1 ? 'meal' : 'meals'} from ${prevLabel}.`);
+}
+
 /* ── Edit Meal Modal ─────────────────────────────────────── */
 function openEditModal(idx) {
   const m = meals[idx];
@@ -720,10 +743,12 @@ if (foodLibrary === null) {
 
 function saveLibrary() { save(FOOD_LIB_KEY, foodLibrary); }
 
-function addToLibrary(name, cal, protein, carbs, fat, cat = 'custom', emoji = '🍴') {
+function addToLibrary(name, cal, protein, carbs, fat, cat = 'custom', emoji = '', servingGrams = undefined) {
   const key = name.trim().toLowerCase();
   if (foodLibrary.find(f => f.name.trim().toLowerCase() === key)) return;
-  foodLibrary.push({ id: 'u_' + Date.now() + '_' + Math.floor(Math.random() * 1000), emoji, name: name.trim(), cal, protein, carbs, fat, cat });
+  const entry = { id: 'u_' + Date.now() + '_' + Math.floor(Math.random() * 1000), emoji, name: name.trim(), cal, protein, carbs, fat, cat };
+  if (servingGrams) entry.servingGrams = servingGrams;
+  foodLibrary.push(entry);
   saveLibrary();
 }
 
@@ -735,30 +760,39 @@ function removeFromLibrary(id) {
 
 let currentCat = 'all';
 let searchQuery = '';
+let onlineResults = null; // null when showing local library, array when showing Open Food Facts results
 
 function renderQuickAdd() {
   const grid = document.getElementById('quick-add-grid');
   const q = searchQuery.trim().toLowerCase();
-  const filtered = foodLibrary.filter(f => {
-    const matchCat = currentCat === 'all' || f.cat === currentCat;
-    const matchQ   = !q || f.name.toLowerCase().includes(q) || (f.cat && f.cat.includes(q));
-    return matchCat && matchQ;
-  });
+
+  let listToRender;
+  if (Array.isArray(onlineResults)) {
+    listToRender = onlineResults;
+  } else {
+    listToRender = foodLibrary.filter(f => {
+      const matchCat = currentCat === 'all' || f.cat === currentCat;
+      const matchQ   = !q || f.name.toLowerCase().includes(q) || (f.cat && f.cat.includes(q));
+      return matchCat && matchQ;
+    });
+  }
 
   grid.innerHTML = '';
-  if (filtered.length === 0) {
-    grid.innerHTML = '<p style="color:var(--text-muted);font-size:0.875rem;padding:1rem 0;">No matching foods found. Log a meal manually to save it here!</p>';
+  if (listToRender.length === 0) {
+    grid.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;padding:0.75rem 0;">No local matches. Click <strong>Search Online</strong> to look up packaged foods via Open Food Facts.</p>';
     return;
   }
 
-  filtered.forEach(food => {
+  listToRender.forEach(food => {
     const chip = document.createElement('div');
     chip.className = 'qa-chip';
     const isUserFood = food.id && food.id.startsWith('u_');
+    const brandHtml  = food.brand ? `<span class="qa-brand">${FitFuelStorage.escapeHtml(food.brand)}</span>` : '';
     chip.innerHTML = `
       ${isUserFood ? `<button class="qa-del" aria-label="Remove from library" title="Remove from library" onclick="removeFromLibrary('${food.id}')">&#x2715;</button>` : ''}
       <span class="qa-name">${FitFuelStorage.escapeHtml(food.name)}</span>
-      <span class="qa-cal">${food.cal} kcal · P ${food.protein}g</span>`;
+      ${brandHtml}
+      <span class="qa-cal">${food.cal} kcal · P ${food.protein}g${food.isOnline ? ' (100g)' : ''}</span>`;
     chip.addEventListener('click', e => {
       if (e.target.closest('.qa-del')) return;
       openServingModal(food);
@@ -767,9 +801,96 @@ function renderQuickAdd() {
   });
 }
 
+async function searchOpenFoodFacts() {
+  const query    = document.getElementById('qa-search').value.trim();
+  const statusEl = document.getElementById('off-status');
+  const btn      = document.getElementById('btn-off-search');
+
+  if (!query) {
+    onlineResults = null;
+    statusEl.textContent = 'Type a food name or barcode to search Open Food Facts.';
+    statusEl.className = 'voice-status';
+    renderQuickAdd();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Searching...';
+  statusEl.textContent = `Searching Open Food Facts for "${query}"...`;
+  statusEl.className = 'voice-status listening';
+
+  try {
+    const isBarcode = /^\d{8,14}$/.test(query);
+    let products = [];
+
+    if (isBarcode) {
+      const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(query)}.json`);
+      if (!res.ok) throw new Error(`Lookup failed (${res.status})`);
+      const data = await res.json();
+      if (data && data.status === 1 && data.product) products = [data.product];
+    } else {
+      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,nutriments`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Search failed (${res.status})`);
+      const data = await res.json();
+      products = Array.isArray(data.products) ? data.products : [];
+    }
+
+    const mapped = products
+      .filter(p => p && p.product_name && p.nutriments && (p.nutriments['energy-kcal_100g'] != null || p.nutriments['energy-kcal'] != null))
+      .map((p, idx) => {
+        const n = p.nutriments;
+        const cal     = Math.round(Number(n['energy-kcal_100g'] ?? n['energy-kcal']) || 0);
+        const protein = Math.round(Number(n.proteins_100g ?? n.proteins) || 0);
+        const carbs   = Math.round(Number(n.carbohydrates_100g ?? n.carbohydrates) || 0);
+        const fat     = Math.round(Number(n.fat_100g ?? n.fat) || 0);
+        return {
+          id: 'off_' + idx,
+          name: String(p.product_name).trim(),
+          brand: p.brands ? String(p.brands).split(',')[0].trim() : '',
+          cal,
+          protein,
+          carbs,
+          fat,
+          cat: 'custom',
+          servingGrams: 100,
+          isOnline: true,
+        };
+      })
+      .filter(item => item.cal > 0);
+
+    onlineResults = mapped;
+    renderQuickAdd();
+
+    if (mapped.length > 0) {
+      statusEl.textContent = `Showing ${mapped.length} Open Food Facts ${mapped.length === 1 ? 'result' : 'results'} (values per 100g). Click any item to log.`;
+      statusEl.className = 'voice-status success';
+    } else {
+      statusEl.textContent = `No nutrition results found for "${query}". Try a broader term.`;
+      statusEl.className = 'voice-status error';
+    }
+  } catch (err) {
+    statusEl.textContent = 'Online search unavailable: ' + err.message;
+    statusEl.className = 'voice-status error';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Search Online';
+  }
+}
+
 document.getElementById('qa-search').addEventListener('input', e => {
   searchQuery = e.target.value;
+  onlineResults = null;
+  const st = document.getElementById('off-status');
+  if (st) { st.textContent = ''; st.className = 'voice-status'; }
   renderQuickAdd();
+});
+
+document.getElementById('qa-search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    searchOpenFoodFacts();
+  }
 });
 
 document.getElementById('quick-filters').addEventListener('click', e => {
@@ -778,6 +899,9 @@ document.getElementById('quick-filters').addEventListener('click', e => {
   document.querySelectorAll('.qa-filter').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   currentCat = btn.dataset.cat;
+  onlineResults = null;
+  const st = document.getElementById('off-status');
+  if (st) { st.textContent = ''; st.className = 'voice-status'; }
   renderQuickAdd();
 });
 
@@ -875,15 +999,23 @@ function logServing() {
   if (!food) return;
   const s    = getServingScale();
   const slot = document.getElementById('sm-slot').value || getDefaultMealSlot();
+  const loggedCal     = Math.round(food.cal * s);
+  const loggedProtein = Math.round(food.protein * s);
+  const loggedCarbs   = Math.round(food.carbs * s);
+  const loggedFat     = Math.round(food.fat * s);
+
   meals.push({
     name:    food.name,
-    cal:     Math.round(food.cal * s),
-    protein: Math.round(food.protein * s),
-    carbs:   Math.round(food.carbs * s),
-    fat:     Math.round(food.fat * s),
+    cal:     loggedCal,
+    protein: loggedProtein,
+    carbs:   loggedCarbs,
+    fat:     loggedFat,
     slot,
   });
   save(`meals_${activeDate}`, meals);
+  if (food.isOnline) {
+    addToLibrary(food.name, food.cal, food.protein, food.carbs, food.fat, 'custom', '', food.servingGrams || 100);
+  }
   renderCalories();
   closeServingModal();
   showToast(`Logged "${food.name}" to ${slot}`);

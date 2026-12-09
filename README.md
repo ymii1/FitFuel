@@ -9,7 +9,7 @@ FitFuel is a static, offline-ready nutrition tracker built with plain HTML, CSS,
 
 ## What it does
 
-Log meals by date and organize them into Breakfast, Lunch, Dinner, and Snack. You can edit or delete any entry, pick serving sizes in grams, kilograms, ounces, or milliliters from a searchable food library, or add custom meals that save automatically for next time.
+Log meals by date and organize them into Breakfast, Lunch, Dinner, and Snack. You can edit or delete any entry, copy all meals from the previous day in one click, pick serving sizes in grams, kilograms, ounces, or milliliters from a searchable food library, or search packaged foods and barcodes live through Open Food Facts with no API key required. Custom and online foods save to My Foods automatically.
 
 The dashboard also tracks daily water intake, macro targets (protein, carbs, and fat), a weekly meal planner where any planned slot can be logged in one click, weight history, and 7-day calorie averages. All data stays in `localStorage` and can be exported or restored as a JSON file from the Progress Tracker tab.
 

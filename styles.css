@@ -1322,7 +1322,32 @@ footer {
   font-weight: 700;
   color: var(--text-primary);
 }
+.qa-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
 .qa-search-input { width: 220px; }
+.qa-brand {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meal-log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.65rem;
+}
+.meal-log-heading {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
 .quick-add-filters { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
 .qa-filter {
   border: 1px solid var(--border-subtle);

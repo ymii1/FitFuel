@@ -1880,6 +1880,7 @@ footer {
   flex-shrink: 0;
 }
 .ai-photo-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.ai-photo-btn.listening { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 .ai-chat-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.65rem; }
 .ai-chat-actions .slot-select { width: auto; }
 

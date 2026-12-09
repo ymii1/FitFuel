@@ -307,6 +307,86 @@ document.getElementById('ai-chat-input').addEventListener('keydown', e => {
   }
 });
 
+/* ── Voice dictation directly into AI Meal Chat ──────────── */
+let aiChatRecognition = null;
+let aiChatListening   = false;
+
+function toggleAiChatVoice() {
+  const btn      = document.getElementById('btn-ai-mic');
+  const input    = document.getElementById('ai-chat-input');
+  const statusEl = document.getElementById('ai-chat-status');
+  const SR       = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SR) {
+    statusEl.textContent = 'Voice input requires Chrome or Edge over HTTPS.';
+    statusEl.className = 'voice-status error';
+    return;
+  }
+
+  if (aiChatListening && aiChatRecognition) {
+    aiChatRecognition.stop();
+    aiChatListening = false;
+    btn.classList.remove('listening');
+    statusEl.textContent = '';
+    statusEl.className = 'voice-status';
+    return;
+  }
+
+  // Fresh recognition instance each time for reliability
+  aiChatRecognition = new SR();
+  aiChatRecognition.lang = 'en-US';
+  aiChatRecognition.interimResults = true;
+  aiChatRecognition.continuous = false;
+
+  const prefix = input.value.trim();
+
+  aiChatRecognition.onstart = () => {
+    aiChatListening = true;
+    btn.classList.add('listening');
+    statusEl.textContent = 'Listening... tell me what you ate.';
+    statusEl.className = 'voice-status listening';
+  };
+
+  aiChatRecognition.onresult = (event) => {
+    let transcript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    input.value = (prefix ? prefix + ' ' : '') + transcript.trim();
+  };
+
+  aiChatRecognition.onerror = (event) => {
+    aiChatListening = false;
+    btn.classList.remove('listening');
+    const msg = event.error === 'not-allowed'
+      ? 'Microphone permission blocked. Allow mic access in browser settings.'
+      : event.error === 'no-speech'
+        ? 'No speech detected. Try speaking closer to your mic.'
+        : 'Voice error: ' + event.error;
+    statusEl.textContent = msg;
+    statusEl.className = 'voice-status error';
+  };
+
+  aiChatRecognition.onend = () => {
+    aiChatListening = false;
+    btn.classList.remove('listening');
+    if (statusEl.classList.contains('listening')) {
+      statusEl.textContent = input.value.trim() ? 'Captured. Press Send to estimate nutrition.' : '';
+      statusEl.className = input.value.trim() ? 'voice-status success' : 'voice-status';
+    }
+    input.focus();
+  };
+
+  try {
+    aiChatRecognition.start();
+  } catch (err) {
+    aiChatListening = false;
+    btn.classList.remove('listening');
+    statusEl.textContent = 'Could not start microphone: ' + err.message;
+    statusEl.className = 'voice-status error';
+  }
+}
+
 /* ════════════════════════════════════════════════════════════
    AI WEEKLY MEAL PLANNER GENERATOR
 ════════════════════════════════════════════════════════════ */

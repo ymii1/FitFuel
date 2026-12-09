@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitfuel-v14';
+const CACHE_NAME = 'fitfuel-v15';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './about.html',
   './styles.css',
   './auth.js',
+  './js/supabase-config.js',
   './js/storage.js',
   './js/dashboard.js',
   './js/ai.js',

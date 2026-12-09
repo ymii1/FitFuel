@@ -59,6 +59,9 @@ const FitFuelStorage = (() => {
 
   function save(key, val, email = getActiveEmail()) {
     localStorage.setItem(keyFor(key, email), JSON.stringify(val));
+    if (typeof FitFuelCloud !== 'undefined' && FitFuelCloud.isConfigured() && FitFuelCloud.getUserId()) {
+      FitFuelCloud.pushKey(key, val);
+    }
   }
 
   /* ── Calculator → Dashboard target handoff ───────────────── */

@@ -1326,6 +1326,16 @@ footer {
 }
 .dash-sidebar-name { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); line-height: 1.25; }
 .dash-sidebar-email { font-size: 0.74rem; color: var(--text-muted); word-break: break-all; }
+.cloud-sync-badge {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.cloud-sync-badge.synced { color: var(--accent-primary); }
+.cloud-sync-badge.syncing { color: var(--water-accent); }
+.cloud-sync-badge.offline { color: var(--warning); }
 
 .dash-nav { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
 .dash-nav li a {

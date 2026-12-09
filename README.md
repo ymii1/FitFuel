@@ -40,6 +40,14 @@ Open `http://localhost:8000` in your browser.
 3. Under Build and deployment, select Deploy from a branch, pick `main` and `/ (root)`, and save.
 4. Your app will be available at `https://<your-username>.github.io/FitFuel/`.
 
+## Setting up Supabase cloud sync (optional)
+
+By default FitFuel works offline in local browser storage. To enable real email/password accounts and automatic cross-device cloud sync on the free Supabase tier:
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Open the SQL Editor in your Supabase dashboard and run [supabase/schema.sql](supabase/schema.sql). This creates the `user_kv` table with strict Row Level Security (RLS) so each user can only read or write their own rows.
+3. In **Project Settings -> API**, copy your **Project URL** and **Anon / Publishable Key**, paste them into `js/supabase-config.js`, and push to GitHub.
+
 ## Setting up AI features (optional)
 
 AI meal chat, photo estimation, and the weekly plan generator call Google's Gemini API directly from the browser:

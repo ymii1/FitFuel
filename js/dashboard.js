@@ -1302,6 +1302,34 @@ window.addEventListener('fitfuel:themechange', () => {
   if (document.getElementById('panel-progress').classList.contains('active')) drawCharts();
 });
 
+// Reload dashboard state automatically after Supabase cloud pull completes
+window.addEventListener('fitfuel:cloudsynced', () => {
+  calGoal      = load('cal_goal', 2000);
+  waterGoalMl  = load('water_goal', 2000);
+  macroTargets = load('macro_targets', { protein: 150, carbs: 250, fat: 65 });
+  meals        = load(`meals_${activeDate}`, []);
+  waterMl      = load(`water_${activeDate}`, 0);
+  weightLog    = load('weight_log', []);
+  plannerData  = load(PLANNER_KEY, {});
+  recentFoods  = load('recent_foods', []);
+  const lib    = load(FOOD_LIB_KEY, null);
+  if (Array.isArray(lib)) foodLibrary = lib;
+
+  goalInput.value = calGoal;
+  if (waterGoalInput) waterGoalInput.value = waterGoalMl;
+  document.getElementById('target-p').value = macroTargets.protein;
+  document.getElementById('target-c').value = macroTargets.carbs;
+  document.getElementById('target-f').value = macroTargets.fat;
+
+  renderCalories();
+  renderWater();
+  renderQuickAdd();
+  buildPlanner();
+  if (document.getElementById('panel-macros').classList.contains('active')) drawDonut();
+  if (document.getElementById('panel-progress').classList.contains('active')) drawCharts();
+  if (document.getElementById('panel-calendar').classList.contains('active')) renderCalendar();
+});
+
 /* ════════════════════════════════════════════════════════════
    CAMERA BARCODE SCANNER (Native BarcodeDetector + Fallback)
 ════════════════════════════════════════════════════════════ */

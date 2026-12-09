@@ -112,6 +112,29 @@ const Auth = (() => {
     if (password.length < 6) {
       return { ok: false, msg: 'Password must be at least 6 characters.' };
     }
+
+    // Use real Supabase Auth when configured
+    if (typeof FitFuelCloud !== 'undefined' && FitFuelCloud.isConfigured()) {
+      const sb = FitFuelCloud.getClient();
+      const { data, error } = await sb.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { full_name: cleanName } },
+      });
+      if (error) return { ok: false, msg: error.message };
+      if (!data.session) {
+        return { ok: false, msg: 'Account created! Check your email to confirm, then log in.' };
+      }
+      const uid = data.user.id;
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ name: cleanName, email: cleanEmail, id: uid }));
+      FitFuelCloud.setUserId(uid);
+      if (typeof FitFuelStorage !== 'undefined') {
+        FitFuelStorage.consumePendingTargets(cleanEmail);
+      }
+      return { ok: true };
+    }
+
+    // Local fallback when Supabase keys are not yet configured
     const users = getUsers();
     if (users.find(u => u.email.toLowerCase() === cleanEmail)) {
       return { ok: false, msg: 'An account with that email already exists.' };
@@ -128,6 +151,26 @@ const Auth = (() => {
 
   async function login(email, password) {
     const cleanEmail = email.trim().toLowerCase();
+
+    // Use real Supabase Auth when configured
+    if (typeof FitFuelCloud !== 'undefined' && FitFuelCloud.isConfigured()) {
+      const sb = FitFuelCloud.getClient();
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (error) return { ok: false, msg: error.message };
+      const u = data.user;
+      const displayName = (u.user_metadata && u.user_metadata.full_name) || cleanEmail.split('@')[0];
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ name: displayName, email: cleanEmail, id: u.id }));
+      await FitFuelCloud.pullAll(cleanEmail, u.id);
+      if (typeof FitFuelStorage !== 'undefined') {
+        FitFuelStorage.consumePendingTargets(cleanEmail);
+      }
+      return { ok: true };
+    }
+
+    // Local fallback
     const users = getUsers();
     const user  = users.find(u => u.email.toLowerCase() === cleanEmail);
     if (!user) return { ok: false, msg: 'Incorrect email or password.' };
@@ -138,7 +181,6 @@ const Auth = (() => {
     if (user.passwordHash && user.passwordHash === hashed) {
       matched = true;
     } else if (user.password && user.password === password) {
-      // Seamless upgrade from legacy plaintext storage to SHA-256
       matched = true;
       user.passwordHash = hashed;
       delete user.password;
@@ -156,6 +198,11 @@ const Auth = (() => {
 
   function logout() {
     localStorage.removeItem(SESSION_KEY);
+    if (typeof FitFuelCloud !== 'undefined' && FitFuelCloud.isConfigured()) {
+      FitFuelCloud.setUserId(null);
+      const sb = FitFuelCloud.getClient();
+      if (sb) sb.auth.signOut().catch(() => {});
+    }
   }
 
   /* ── Ensure auth modals exist on any page (e.g. calculator/about) ── */
@@ -395,11 +442,33 @@ const Auth = (() => {
     closeModal('install-modal');
   });
 
+  async function syncCloudSession() {
+    if (typeof FitFuelCloud === 'undefined' || !FitFuelCloud.isConfigured()) {
+      if (typeof FitFuelCloud !== 'undefined') FitFuelCloud.setSyncBadge('Local storage mode', 'local');
+      return;
+    }
+    const sb = FitFuelCloud.getClient();
+    const { data } = await sb.auth.getSession();
+    const session = data && data.session;
+    if (session && session.user) {
+      const u = session.user;
+      const email = u.email.toLowerCase();
+      const name  = (u.user_metadata && u.user_metadata.full_name) || email.split('@')[0];
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ name, email, id: u.id }));
+      updateNav();
+      const pulled = await FitFuelCloud.pullAll(email, u.id);
+      if (pulled) {
+        window.dispatchEvent(new CustomEvent('fitfuel:cloudsynced'));
+      }
+    }
+  }
+
   function init() {
     ensureAuthModals();
     updateNav();
     injectThemeToggle();
     injectInstallButton();
+    syncCloudSession();
 
     // Hamburger menu toggle
     const hamburger = document.getElementById('hamburger');

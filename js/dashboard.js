@@ -1331,14 +1331,26 @@ window.addEventListener('fitfuel:cloudsynced', () => {
 });
 
 /* ════════════════════════════════════════════════════════════
-   CAMERA BARCODE SCANNER (Native BarcodeDetector + Fallback)
+   CAMERA BARCODE & QR SCANNER (Cross-browser html5-qrcode)
 ════════════════════════════════════════════════════════════ */
-let barcodeStream = null;
-let barcodeTimer  = null;
+let html5QrScanner = null;
+let html5QrScriptPromise = null;
+
+function loadHtml5QrCodeLib() {
+  if (typeof window.Html5Qrcode !== 'undefined') return Promise.resolve();
+  if (html5QrScriptPromise) return html5QrScriptPromise;
+  html5QrScriptPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Failed to load scanner library'));
+    document.head.appendChild(s);
+  });
+  return html5QrScriptPromise;
+}
 
 async function openBarcodeScanner() {
   const overlay  = document.getElementById('barcode-overlay');
-  const video    = document.getElementById('barcode-video');
   const statusEl = document.getElementById('barcode-status');
   const manualEl = document.getElementById('barcode-manual-input');
 
@@ -1352,57 +1364,64 @@ async function openBarcodeScanner() {
     return;
   }
 
-  statusEl.textContent = 'Starting camera...';
+  statusEl.textContent = 'Starting camera scanner...';
   statusEl.className = 'voice-status listening';
 
   try {
-    barcodeStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
-      audio: false,
-    });
-    video.srcObject = barcodeStream;
-    await video.play();
+    await loadHtml5QrCodeLib();
+    await stopHtml5QrScanner();
 
-    if (!('BarcodeDetector' in window)) {
-      statusEl.textContent = 'Live auto-scan requires Chrome or Edge. Read the digits and enter them below.';
-      statusEl.className = 'voice-status';
-      return;
-    }
+    const formats = window.Html5QrcodeSupportedFormats ? [
+      window.Html5QrcodeSupportedFormats.QR_CODE,
+      window.Html5QrcodeSupportedFormats.EAN_13,
+      window.Html5QrcodeSupportedFormats.EAN_8,
+      window.Html5QrcodeSupportedFormats.UPC_A,
+      window.Html5QrcodeSupportedFormats.UPC_E,
+      window.Html5QrcodeSupportedFormats.CODE_128,
+    ] : undefined;
 
-    const detector = new window.BarcodeDetector({
-      formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
-    });
-    statusEl.textContent = 'Point camera at a barcode...';
+    html5QrScanner = new window.Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
+
+    await html5QrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 240, height: 180 }, aspectRatio: 1.333 },
+      (decodedText) => {
+        const raw = String(decodedText || '').trim();
+        if (!raw) return;
+        closeBarcodeScanner();
+
+        // If QR contains an Open Food Facts or numeric barcode, extract digits
+        const barcodeMatch = raw.match(/\b(\d{8,14})\b/);
+        const lookupVal = barcodeMatch ? barcodeMatch[1] : raw;
+
+        document.getElementById('qa-search').value = lookupVal;
+        searchQuery = lookupVal;
+        showToast(`Scanned: ${lookupVal}`);
+        searchOpenFoodFacts();
+      },
+      () => { /* ignore per-frame non-matches */ }
+    );
+
+    statusEl.textContent = 'Camera active — hold a barcode or QR code in the box.';
     statusEl.className = 'voice-status listening';
-
-    barcodeTimer = setInterval(async () => {
-      if (!barcodeStream || video.readyState < 2) return;
-      try {
-        const codes = await detector.detect(video);
-        if (codes && codes.length > 0 && codes[0].rawValue) {
-          const code = codes[0].rawValue.trim();
-          closeBarcodeScanner();
-          document.getElementById('qa-search').value = code;
-          searchQuery = code;
-          showToast(`Scanned barcode: ${code}`);
-          searchOpenFoodFacts();
-        }
-      } catch { /* ignore transient frame errors */ }
-    }, 280);
   } catch (err) {
-    statusEl.textContent = 'Camera access denied or unavailable. Enter barcode digits below.';
+    statusEl.textContent = 'Could not start camera: ' + (err && err.message ? err.message : 'Check camera permissions or enter digits below.');
     statusEl.className = 'voice-status error';
   }
 }
 
+async function stopHtml5QrScanner() {
+  if (!html5QrScanner) return;
+  const inst = html5QrScanner;
+  html5QrScanner = null;
+  try {
+    if (inst.isScanning) await inst.stop();
+  } catch {}
+  try { inst.clear(); } catch {}
+}
+
 function closeBarcodeScanner() {
-  if (barcodeTimer) { clearInterval(barcodeTimer); barcodeTimer = null; }
-  if (barcodeStream) {
-    barcodeStream.getTracks().forEach(t => t.stop());
-    barcodeStream = null;
-  }
-  const video = document.getElementById('barcode-video');
-  if (video) video.srcObject = null;
+  stopHtml5QrScanner();
   const overlay = document.getElementById('barcode-overlay');
   if (overlay && overlay.classList.contains('active')) {
     overlay.classList.remove('active');

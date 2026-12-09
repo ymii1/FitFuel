@@ -141,11 +141,10 @@
     <div class="serving-overlay" id="barcode-overlay" role="dialog" aria-modal="true" aria-label="Scan barcode">
       <div class="serving-box">
         <button class="serving-close" aria-label="Close" onclick="closeBarcodeScanner()">&times;</button>
-        <h3 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin-bottom:0.35rem;">Scan Food Barcode</h3>
-        <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:0.85rem;">Point your camera at a product barcode (EAN/UPC) to look up nutrition via Open Food Facts.</p>
-        <div class="barcode-viewport">
-          <video id="barcode-video" autoplay playsinline muted></video>
-          <div class="barcode-reticle" aria-hidden="true"></div>
+        <h3 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin-bottom:0.35rem;">Scan Barcode or QR Code</h3>
+        <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:0.85rem;">Point your camera at a product barcode (EAN/UPC) or QR code to look it up automatically.</p>
+        <div class="barcode-viewport" id="barcode-reader-wrap">
+          <div id="barcode-reader" style="width:100%;"></div>
         </div>
         <div class="voice-status" id="barcode-status" style="margin-top:0.6rem;"></div>
         <div class="barcode-manual-row">

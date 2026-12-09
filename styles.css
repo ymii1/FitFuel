@@ -652,6 +652,60 @@ body {
 .auth-switch a { color: var(--accent-primary); font-weight: 600; text-decoration: none; }
 .auth-switch a:hover { text-decoration: underline; }
 
+.auth-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.auth-privacy-note .icon { color: var(--accent-primary); margin-top: 1px; }
+
+.install-privacy-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+.install-privacy-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+  margin-bottom: 0.35rem;
+}
+.install-privacy-box p {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.install-ios-steps {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+.install-ios-steps strong { color: var(--text-primary); }
+.install-ios-steps ol { margin: 0.45rem 0 0 1.2rem; }
+.install-ios-steps li { margin-bottom: 0.25rem; }
+
+.pwa-install-btn { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .pwa-install-btn span { display: none; }
+  .pwa-install-btn { padding: 0.45rem 0.6rem; }
+}
+
 /* ─── FORM CONTROLS ─────────────────────────────────────── */
 .form-group {
   display: flex;

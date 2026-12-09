@@ -14,6 +14,14 @@ const Auth = (() => {
 
   const ICON_SUN  = '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
   const ICON_MOON = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  const ICON_DL   = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
+  const ICON_LOCK = '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+  let deferredInstallPrompt = null;
+  const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIosSafari = () =>
+    /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
 
   function getTheme() {
     const saved = localStorage.getItem(THEME_KEY);
@@ -173,6 +181,7 @@ const Auth = (() => {
             </div>
             <button type="submit" class="btn-auth">Log In</button>
           </form>
+          <p class="auth-privacy-note">${ICON_LOCK} Stored only on this device. No one else can access your data, not even the developer.</p>
           <p class="auth-switch">No account? <a href="#" id="switch-to-signup">Sign up free</a></p>
         </div>
       </div>
@@ -198,7 +207,21 @@ const Auth = (() => {
             </div>
             <button type="submit" class="btn-auth">Create Account</button>
           </form>
+          <p class="auth-privacy-note">${ICON_LOCK} Your account and logs stay strictly on your device. No server, no tracking, and inaccessible to anyone else, including the developer.</p>
           <p class="auth-switch">Already have an account? <a href="#" id="switch-to-login">Log in</a></p>
+        </div>
+      </div>
+      <div class="auth-modal" id="install-modal" role="dialog" aria-modal="true" aria-label="Install FitFuel">
+        <div class="auth-modal-box">
+          <button class="auth-modal-close" aria-label="Close" onclick="Auth.closeModal('install-modal')">&times;</button>
+          <div class="auth-modal-logo"><img src="logo.png" alt="FitFuel" /></div>
+          <h2>Install FitFuel</h2>
+          <p class="auth-sub">Use FitFuel offline as a standalone app on your phone or desktop.</p>
+          <div class="install-privacy-box">
+            <div class="install-privacy-head">${ICON_LOCK} <span>100% Private &amp; Local</span></div>
+            <p>Everything you enter stays strictly on your own device in local browser storage. There is no backend server or cloud database, so nobody can see or access your account or meal logs, not even the developer.</p>
+          </div>
+          <div id="install-action-area"></div>
         </div>
       </div>
     `;
@@ -304,10 +327,79 @@ const Auth = (() => {
     document.body.style.overflow = opening ? 'hidden' : '';
   }
 
+  /* ── PWA Install button & modal ──────────────────────────── */
+  function openInstallModal() {
+    const area = document.getElementById('install-action-area');
+    if (!area) return;
+
+    if (deferredInstallPrompt) {
+      area.innerHTML = `<button type="button" class="btn-auth" id="confirm-pwa-install">${ICON_DL} Install on This Device</button>`;
+      document.getElementById('confirm-pwa-install').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          hideInstallButtons();
+        }
+        closeModal('install-modal');
+      });
+    } else if (isIosSafari()) {
+      area.innerHTML = `
+        <div class="install-ios-steps">
+          <strong>Install on iPhone / iPad:</strong>
+          <ol>
+            <li>Tap the <strong>Share</strong> icon in Safari's bottom bar.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          </ol>
+        </div>`;
+    } else {
+      area.innerHTML = `
+        <div class="install-ios-steps">
+          <strong>Install from your browser:</strong>
+          <p>Open your browser menu (or click the install icon in the address bar) and choose <strong>Install FitFuel</strong> or <strong>Add to Home Screen</strong>.</p>
+        </div>`;
+    }
+    openModal('install-modal');
+  }
+
+  function hideInstallButtons() {
+    document.querySelectorAll('.pwa-install-btn').forEach(b => { b.style.display = 'none'; });
+  }
+
+  function injectInstallButton() {
+    if (isStandalone()) return;
+    const nav = document.querySelector('.navbar');
+    if (nav && !nav.querySelector('.pwa-install-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-outline btn-sm pwa-install-btn';
+      btn.innerHTML = `${ICON_DL}<span>Install</span>`;
+      btn.setAttribute('aria-label', 'Install FitFuel app');
+      btn.addEventListener('click', openInstallModal);
+      const themeBtn = nav.querySelector('.theme-toggle-btn');
+      if (themeBtn) nav.insertBefore(btn, themeBtn);
+      else nav.appendChild(btn);
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    injectInstallButton();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    hideInstallButtons();
+    closeModal('install-modal');
+  });
+
   function init() {
     ensureAuthModals();
     updateNav();
     injectThemeToggle();
+    injectInstallButton();
 
     // Hamburger menu toggle
     const hamburger = document.getElementById('hamburger');

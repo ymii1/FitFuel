@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitfuel-v10';
+const CACHE_NAME = 'fitfuel-v11';
 const ASSETS = [
   './',
   './index.html',

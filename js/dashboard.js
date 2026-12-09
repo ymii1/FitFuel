@@ -71,6 +71,7 @@ function switchPanel(panelId) {
   const panel   = document.getElementById(panelId);
   if (navLink) navLink.classList.add('active');
   if (panel) panel.classList.add('active');
+  try { sessionStorage.setItem('fitfuel_active_panel', panelId); } catch {}
   if (panelId === 'panel-macros') drawDonut();
   if (panelId === 'panel-progress') drawCharts();
   if (panelId === 'panel-calendar') renderCalendar();
@@ -241,11 +242,14 @@ function addMeal() {
 
   meals.push({ name, cal, protein, carbs, fat, slot });
   save(`meals_${activeDate}`, meals);
-  addToLibrary(name, cal, protein, carbs, fat, 'custom', '🍴');
+  addToLibrary(name, cal, protein, carbs, fat, 'custom', '');
+  trackRecentFood({ name, cal, protein, carbs, fat });
   renderQuickAdd();
 
   ['meal-name', 'meal-cal', 'meal-protein', 'meal-carbs', 'meal-fat'].forEach(id => {
-    document.getElementById(id).value = '';
+    const el = document.getElementById(id);
+    el.value = '';
+    delete el.dataset.manual;
   });
   renderCalories();
   showToast(`Logged "${name}" to ${slot}`);
@@ -708,7 +712,45 @@ function exportBackup() {
   a.click();
   URL.revokeObjectURL(url);
   const st = document.getElementById('backup-status');
-  st.textContent = '✓ Backup downloaded!';
+  st.textContent = 'Backup downloaded (JSON).';
+  st.className = 'voice-status success';
+}
+
+function exportMealsCsv() {
+  const prefix = `fitfuel_${EMAIL_KEY}_meals_`;
+  const rows   = [['Date', 'Meal Slot', 'Food Name', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']];
+  const dateKeys = [];
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(prefix)) dateKeys.push(k.slice(prefix.length));
+  }
+  dateKeys.sort();
+
+  const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  dateKeys.forEach(date => {
+    const dayMeals = load(`meals_${date}`, []);
+    dayMeals.forEach(m => {
+      rows.push([date, m.slot || 'Meal', m.name, m.cal || 0, m.protein || 0, m.carbs || 0, m.fat || 0]);
+    });
+  });
+
+  if (rows.length === 1) {
+    showToast('No logged meals to export yet.');
+    return;
+  }
+
+  const csv  = rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `fitfuel-meals-${FitFuelStorage.getLocalDateKey()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  const st = document.getElementById('backup-status');
+  st.textContent = `Exported ${rows.length - 1} meal entries to CSV.`;
   st.className = 'voice-status success';
 }
 
@@ -805,6 +847,25 @@ function removeFromLibrary(id) {
 let currentCat = 'all';
 let searchQuery = '';
 let onlineResults = null; // null when showing local library, array when showing Open Food Facts results
+let recentFoods = load('recent_foods', []);
+
+function trackRecentFood(food) {
+  if (!food || !food.name) return;
+  const key = food.name.trim().toLowerCase();
+  recentFoods = recentFoods.filter(f => f.name.trim().toLowerCase() !== key);
+  recentFoods.unshift({
+    id: 'recent_' + Date.now(),
+    name: food.name.trim(),
+    cal: Math.round(food.cal || 0),
+    protein: Math.round(food.protein || 0),
+    carbs: Math.round(food.carbs || 0),
+    fat: Math.round(food.fat || 0),
+    servingGrams: food.servingGrams || undefined,
+    cat: food.cat || 'custom',
+  });
+  if (recentFoods.length > 12) recentFoods = recentFoods.slice(0, 12);
+  save('recent_foods', recentFoods);
+}
 
 function renderQuickAdd() {
   const grid = document.getElementById('quick-add-grid');
@@ -813,6 +874,8 @@ function renderQuickAdd() {
   let listToRender;
   if (Array.isArray(onlineResults)) {
     listToRender = onlineResults;
+  } else if (currentCat === 'recent') {
+    listToRender = recentFoods.filter(f => !q || f.name.toLowerCase().includes(q));
   } else {
     listToRender = foodLibrary.filter(f => {
       const matchCat = currentCat === 'all' || f.cat === currentCat;
@@ -823,7 +886,9 @@ function renderQuickAdd() {
 
   grid.innerHTML = '';
   if (listToRender.length === 0) {
-    grid.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;padding:0.75rem 0;">No local matches. Click <strong>Search Online</strong> to look up packaged foods via Open Food Facts.</p>';
+    grid.innerHTML = currentCat === 'recent'
+      ? '<p style="color:var(--text-muted);font-size:0.85rem;padding:0.75rem 0;">No recent foods yet. Meals you log will appear here for one-tap reuse.</p>'
+      : '<p style="color:var(--text-muted);font-size:0.85rem;padding:0.75rem 0;">No local matches. Click <strong>Search Online</strong> to look up packaged foods via Open Food Facts.</p>';
     return;
   }
 
@@ -1063,9 +1128,11 @@ function logServing() {
     slot,
   });
   save(`meals_${activeDate}`, meals);
+  trackRecentFood(food);
   if (food.isOnline) {
     addToLibrary(food.name, food.cal, food.protein, food.carbs, food.fat, 'custom', '', food.servingGrams || 100);
   }
+  renderQuickAdd();
   renderCalories();
   closeServingModal();
   showToast(`Logged "${food.name}" to ${slot}`);
@@ -1176,7 +1243,35 @@ if (new URLSearchParams(location.search).get('applied') === '1') {
   showToast('Calculator targets applied to your dashboard.');
 }
 
-/* ── QoL: Keyboard shortcuts & Theme chart redraw ────────── */
+/* ── QoL: Auto-calc calories from macros, shortcuts, saved tab ── */
+const mealCalInp = document.getElementById('meal-cal');
+if (mealCalInp) {
+  mealCalInp.addEventListener('input', () => {
+    if (mealCalInp.value.trim() !== '') mealCalInp.dataset.manual = '1';
+    else delete mealCalInp.dataset.manual;
+  });
+}
+['meal-protein', 'meal-carbs', 'meal-fat'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    if (!mealCalInp || mealCalInp.dataset.manual === '1') return;
+    const p = parseFloat(document.getElementById('meal-protein').value) || 0;
+    const c = parseFloat(document.getElementById('meal-carbs').value) || 0;
+    const f = parseFloat(document.getElementById('meal-fat').value) || 0;
+    const est = Math.round(p * 4 + c * 4 + f * 9);
+    mealCalInp.value = est > 0 ? est : '';
+  });
+});
+
+// Restore last active dashboard tab on reload
+try {
+  const lastTab = sessionStorage.getItem('fitfuel_active_panel');
+  if (lastTab && document.getElementById(lastTab) && !initialQuery) {
+    switchPanel(lastTab);
+  }
+} catch {}
+
 ['meal-name', 'meal-cal', 'meal-protein', 'meal-carbs', 'meal-fat'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMeal(); } });

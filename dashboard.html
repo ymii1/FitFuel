@@ -323,6 +323,7 @@
             </div>
             <div class="quick-add-filters" id="quick-filters">
               <button class="qa-filter active" data-cat="all">All</button>
+              <button class="qa-filter" data-cat="recent">Recent</button>
               <button class="qa-filter" data-cat="breakfast">Breakfast</button>
               <button class="qa-filter" data-cat="protein">Protein</button>
               <button class="qa-filter" data-cat="carbs">Carbs</button>
@@ -680,6 +681,7 @@
             </div>
             <div class="backup-actions">
               <button class="btn-add-meal" onclick="exportBackup()">Export JSON</button>
+              <button class="btn-muted btn" onclick="exportMealsCsv()">Export CSV</button>
               <label class="btn-muted btn" style="cursor:pointer;">
                 Import JSON
                 <input type="file" id="import-backup-input" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />

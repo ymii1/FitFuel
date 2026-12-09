@@ -1,73 +1,70 @@
 # FitFuel
 
-**FitFuel** is a lightweight, zero-build Progressive Web App (PWA) for daily nutrition tracking, macro visualization, hydration monitoring, meal planning, and AI-powered text/photo meal logging.
+FitFuel is a static, offline-ready nutrition tracker built with plain HTML, CSS, and JavaScript. Everything runs in the browser with no build step and no backend server.
 
-![Version](https://img.shields.io/badge/version-2.0.0-brightgreen)
-![PWA](https://img.shields.io/badge/PWA-installable-4a3f5c)
-![Zero Dependencies](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20Vanilla%20JS-9DC0BC)
-![License](https://img.shields.io/badge/license-MIT-blue)
+![Version](https://img.shields.io/badge/version-2.0.0-1b5e43)
+![PWA](https://img.shields.io/badge/PWA-installable-1b5e43)
+![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20Vanilla%20JS-6ba88e)
+![License](https://img.shields.io/badge/license-MIT-52525b)
 
-## Features
+## What it does
 
-- **Calorie Counter & Date Navigation**: Switch between any date, group meals by **Breakfast / Lunch / Dinner / Snack**, and edit or delete logged items anytime.
-- **Searchable Quick Add & Serving Modal**: Filter and search 40+ built-in foods (plus your own custom foods) with serving, gram, kg, oz, and ml scaling.
-- **Daily Hydration Tracker**: Track water intake in ml & glasses against a daily target.
-- **AI Meal Chat & Photo Logging (Google Gemini)**: Describe what you ate or snap/upload a food photo to estimate calories and macros, remove unwanted items, and log in one click.
-- **Voice Meal Logging**: Dictate meals hands-free using the Web Speech API (Chrome/Edge).
-- **Nutrition Breakdown**: Interactive macro donut chart with persisted Protein / Carbs / Fat targets.
-- **Nutrition Calculator → Dashboard Sync**: Calculate TDEE, BMI, and macros (Mifflin-St Jeor) and apply them directly to your dashboard.
-- **Weekly Meal Planner + AI Week Generator**: Plan Mon–Sun meals, auto-generate a personalized 7-day plan with Gemini, and log any planned meal in one click.
-- **Progress Tracker & JSON Backup/Restore**: Track weight trends, logging streaks, 7-day calorie averages, and export/import your full data as JSON.
-- **Offline-Ready PWA**: Installable on mobile & desktop with network-first caching for fresh updates.
+Log meals by date and organize them into Breakfast, Lunch, Dinner, and Snack. You can edit or delete any entry, pick serving sizes in grams, kilograms, ounces, or milliliters from a searchable food library, or add custom meals that save automatically for next time.
 
-## Run Locally
+The dashboard also tracks daily water intake, macro targets (protein, carbs, and fat), a weekly meal planner where any planned slot can be logged in one click, weight history, and 7-day calorie averages. All data stays in `localStorage` and can be exported or restored as a JSON file from the Progress Tracker tab.
 
-No build step or `npm install` required — serve the folder with any static server:
+If you add a free Google Gemini API key, you can describe meals in chat, upload a food photo to estimate calories and macros, or generate a 7-day meal plan matched to your calorie target. Chrome and Edge users can also dictate meals with voice input.
+
+The standalone Nutrition Calculator computes TDEE, BMI, and a 30/40/30 macro split using the Mifflin-St Jeor equation and sends those targets straight to your dashboard.
+
+## Run locally
+
+Serve the project folder with any static HTTP server:
 
 ```bash
 # Using Python
 python -m http.server 8000
 
-# Or using Node (npx)
+# Or using Node
 npx serve .
 ```
 
-Then open `http://localhost:8000` in your browser.
+Open `http://localhost:8000` in your browser.
 
 ## Deploy to GitHub Pages
 
 1. Push this repository to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
-4. Your PWA will be live at `https://<your-username>.github.io/FitFuel/`.
+2. Open Settings, then Pages.
+3. Under Build and deployment, select Deploy from a branch, pick `main` and `/ (root)`, and save.
+4. Your app will be available at `https://<your-username>.github.io/FitFuel/`.
 
-## Setting Up AI Features (Optional)
+## Setting up AI features (optional)
 
-FitFuel's AI Meal Chat, Photo Logging, and AI Weekly Meal Planner use Google's free Gemini API directly from your browser:
+AI meal chat, photo estimation, and the weekly plan generator call Google's Gemini API directly from the browser:
 
-1. Get a free API key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
-2. In the FitFuel Dashboard, click the **⚙️** icon in the **AI Meal Chat & Photo Log** card and paste your key.
-3. Your key is stored only in your browser's `localStorage` and is never committed to GitHub.
+1. Create a free API key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+2. On the dashboard, open the settings icon inside the AI Meal Chat & Photo Log card and paste your key.
+3. The key is saved in your browser's `localStorage` and never leaves your device except when calling Google's API.
 
-## Project Structure
+## Project structure
 
 ```text
 FitFuel/
-├── index.html          # Landing page & onboarding
+├── index.html          # Landing page and onboarding
 ├── dashboard.html      # Main tracker dashboard
-├── calculator.html     # TDEE, BMI & macro calculator
-├── about.html          # About page & FAQ
-├── styles.css          # Mobile-first responsive stylesheet
-├── auth.js             # LocalStorage auth (SHA-256 hashed) & modal manager
+├── calculator.html     # TDEE, BMI, and macro calculator
+├── about.html          # About page and FAQ
+├── styles.css          # Warm Tactile Light stylesheet
+├── auth.js             # Local account auth (SHA-256) and modal injection
 ├── sw.js               # Service worker (network-first code, cache-first media)
 ├── manifest.json       # PWA manifest
 ├── js/
-│   ├── storage.js      # Local-timezone storage, target sync, JSON backup & markdown
-│   ├── dashboard.js    # Calorie counter, water, Quick Add, planner & charts
-│   └── ai.js           # Gemini multimodal photo/text chat, AI planner & mic test
-└── icons/              # PWA app icons
+│   ├── storage.js      # Local-timezone storage, target sync, JSON backup
+│   ├── dashboard.js    # Calorie counter, water, Quick Add, planner, charts
+│   └── ai.js           # Gemini photo/text chat, weekly plan generator, mic test
+└── icons/              # PWA icons
 ```
 
 ## License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
+Licensed under the MIT License. See [LICENSE](LICENSE) for details.

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -54,8 +54,8 @@
   --shadow-sm: 0 2px 8px rgba(24, 24, 27, 0.06);
   --shadow-md: 0 12px 32px rgba(24, 24, 27, 0.10);
 
-  /* Typography — Max 2 Families + Tabular Mono */
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Typography — Distinctive Display Serif + Crisp UI Sans + Tabular Mono */
+  --font-display: 'Instrument Serif', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
@@ -539,12 +539,13 @@ body {
   margin-bottom: 1.25rem;
 }
 .hero h1 {
-  font-size: clamp(2.15rem, 4vw, 3rem);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 5.2vw, 4rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
-  margin-bottom: 1rem;
+  margin-bottom: 1.15rem;
 }
 .hero-text p {
   font-size: 1.02rem;
@@ -560,15 +561,118 @@ body {
 }
 .hero-actions .btn { min-height: 44px; padding: 0.65rem 1.35rem; }
 
-/* Hero Carousel — Tactile Product Preview */
-.hero-carousel {
-  position: relative;
+/* Interactive Hero Nutrition Preview */
+.hero-live-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 1.25rem;
+  padding: 1.5rem;
   box-shadow: var(--shadow-sm);
 }
+.hero-live-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 1.1rem;
+}
+.hero-live-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.hero-live-reset {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hero-live-reset:hover { color: var(--accent-primary); }
+.hero-live-meter {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.15rem;
+}
+.hero-ring-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+.hero-ring-svg { width: 96px; height: 96px; transform: rotate(-90deg); }
+.hero-ring-bg { fill: none; stroke: var(--bg-subtle); stroke-width: 8; }
+.hero-ring-fg {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 220ms var(--ease-out);
+}
+.hero-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hero-ring-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+.hero-ring-lbl { font-size: 0.68rem; color: var(--text-muted); }
+.hero-live-macros {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.hero-macro-line { display: flex; flex-direction: column; gap: 0.2rem; }
+.hero-macro-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+.hero-macro-head span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.hero-live-prompt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+.hero-sample-foods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+.hero-food-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out), transform 60ms var(--ease-out);
+}
+.hero-food-btn:hover { background: var(--accent-soft); border-color: var(--accent-border); }
+.hero-food-btn:active { transform: scale(0.97); }
+.hero-food-btn span:last-child { font-family: var(--font-mono); font-size: 0.74rem; color: var(--accent-primary); }
 .hero-carousel-slides {
   position: relative;
   min-height: 290px;
@@ -673,11 +777,12 @@ body {
   text-align: center;
 }
 .section-title {
-  font-size: clamp(1.65rem, 3vw, 2.2rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.5rem;
 }
 .section-sub {
   font-size: 0.96rem;
@@ -752,10 +857,11 @@ body {
   text-align: center;
 }
 .page-hero h1 {
-  font-size: clamp(2rem, 3.5vw, 2.6rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  margin-bottom: 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.2vw, 3.25rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  margin-bottom: 0.5rem;
 }
 .page-hero p {
   color: var(--text-secondary);
@@ -1007,11 +1113,12 @@ footer {
   margin-bottom: 1.5rem;
 }
 .dash-panel-title {
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: 2.05rem;
+  font-weight: 400;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.12;
 }
 .dash-panel-sub {
   font-size: 0.88rem;
@@ -1736,4 +1843,13 @@ footer {
   .backup-card { grid-template-columns: 1fr; }
   .weight-log-form { flex-direction: column; align-items: stretch; }
   .qa-search-input { width: 100%; }
+  .hero-sample-foods { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

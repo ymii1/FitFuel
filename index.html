@@ -101,9 +101,8 @@
     <!-- HERO -->
     <section class="hero">
       <div class="hero-text">
-        <div class="hero-badge">Offline-first PWA · Nutrition Tracker</div>
         <h1>Track your meals. Understand your nutrition. Reach your goals.</h1>
-        <p>Log daily calories, macros, and hydration in seconds — with AI photo meal estimation, a weekly planner, and local-first privacy.</p>
+        <p>Log daily calories, macros, and water in seconds. Estimate meals from a photo with Gemini, plan your week, and keep all data local to your browser.</p>
         <div class="hero-actions">
           <button class="btn btn-primary" id="open-getstarted-btn">Get Started Free</button>
           <a href="calculator.html" class="btn btn-outline">Try TDEE Calculator</a>
@@ -111,82 +110,43 @@
       </div>
 
       <div class="hero-image">
-        <div class="hero-carousel" id="heroCarousel" aria-label="Product previews">
-          <div class="hero-carousel-slides">
-
-            <div class="hero-slide active" role="group" aria-label="Slide 1">
-              <div class="hero-slide-bg">
-                <span style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent-primary);">
-                  <svg class="icon" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-                  Daily Meal Log
-                </span>
-                <span class="num" style="font-size:0.82rem;color:var(--text-secondary);">Today</span>
-              </div>
-              <div class="hero-slide-caption">
-                <h4>Log by quick add, text, voice, or photo</h4>
-                <p>Group meals across Breakfast, Lunch, Dinner, and Snacks with instant macro totals.</p>
-                <div class="hero-slide-stat">
-                  <span>1,640 / 2,100 kcal</span>
-                  <span>128g protein</span>
-                  <span>1,750 ml water</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="hero-slide" role="group" aria-label="Slide 2">
-              <div class="hero-slide-bg">
-                <span style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent-primary);">
-                  <svg class="icon" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="12" y1="18" y2="18"/></svg>
-                  Nutrition Calculator
-                </span>
-                <span class="num" style="font-size:0.82rem;color:var(--text-secondary);">Mifflin-St Jeor</span>
-              </div>
-              <div class="hero-slide-caption">
-                <h4>Know your daily energy and macro targets</h4>
-                <p>Calculate TDEE, BMI, and protein/carb/fat splits and sync them directly to your dashboard.</p>
-                <div class="hero-slide-stat">
-                  <span>2,180 kcal TDEE</span>
-                  <span>BMI 22.4</span>
-                  <span>164g P · 218g C</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="hero-slide" role="group" aria-label="Slide 3">
-              <div class="hero-slide-bg">
-                <span style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent-primary);">
-                  <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                  Progress &amp; Backup
-                </span>
-                <span class="num" style="font-size:0.82rem;color:var(--text-secondary);">7-day view</span>
-              </div>
-              <div class="hero-slide-caption">
-                <h4>Track weight trends and logging consistency</h4>
-                <p>Visualize 7-day calorie averages, weight history, and export your full dataset as JSON anytime.</p>
-                <div class="hero-slide-stat">
-                  <span>7-day streak</span>
-                  <span>JSON backup</span>
-                  <span>100% local</span>
-                </div>
-              </div>
-            </div>
-
+        <div class="hero-live-card" aria-label="Interactive daily log preview">
+          <div class="hero-live-top">
+            <span class="hero-live-title">Today's Log Preview</span>
+            <button type="button" class="hero-live-reset" id="hero-demo-reset">Reset</button>
           </div>
-
-          <div class="hero-carousel-controls">
-            <div class="hero-carousel-dots" role="tablist" aria-label="Carousel navigation">
-              <button class="hero-carousel-dot active" data-slide="0" aria-label="Go to slide 1"></button>
-              <button class="hero-carousel-dot" data-slide="1" aria-label="Go to slide 2"></button>
-              <button class="hero-carousel-dot" data-slide="2" aria-label="Go to slide 3"></button>
+          <div class="hero-live-meter">
+            <div class="hero-ring-wrap">
+              <svg class="hero-ring-svg" viewBox="0 0 96 96">
+                <circle class="hero-ring-bg" cx="48" cy="48" r="40" />
+                <circle class="hero-ring-fg" id="hero-ring-fg" cx="48" cy="48" r="40" stroke-dasharray="251.3" stroke-dashoffset="175" />
+              </svg>
+              <div class="hero-ring-text">
+                <span class="hero-ring-num" id="hero-demo-cal">620</span>
+                <span class="hero-ring-lbl">/ 2,000 kcal</span>
+              </div>
             </div>
-            <div class="hero-carousel-arrows">
-              <button class="hero-carousel-prev" id="carouselPrev" aria-label="Previous slide">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-              </button>
-              <button class="hero-carousel-next" id="carouselNext" aria-label="Next slide">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-              </button>
+            <div class="hero-live-macros">
+              <div class="hero-macro-line">
+                <div class="hero-macro-head"><span>Protein</span><span id="hero-demo-p">46g / 150g</span></div>
+                <div class="progress-bar-track"><div class="progress-bar-fill" id="hero-bar-p" style="width:31%;background:#1b5e43"></div></div>
+              </div>
+              <div class="hero-macro-line">
+                <div class="hero-macro-head"><span>Carbs</span><span id="hero-demo-c">62g / 250g</span></div>
+                <div class="progress-bar-track"><div class="progress-bar-fill" id="hero-bar-c" style="width:25%;background:#6ba88e"></div></div>
+              </div>
+              <div class="hero-macro-line">
+                <div class="hero-macro-head"><span>Fat</span><span id="hero-demo-f">18g / 65g</span></div>
+                <div class="progress-bar-track"><div class="progress-bar-fill" id="hero-bar-f" style="width:28%;background:#a8a29e"></div></div>
+              </div>
             </div>
+          </div>
+          <div class="hero-live-prompt">Tap a food to test live logging:</div>
+          <div class="hero-sample-foods">
+            <button type="button" class="hero-food-btn" data-cal="165" data-p="31" data-c="0" data-f="4"><span>Chicken Breast</span><span>+165</span></button>
+            <button type="button" class="hero-food-btn" data-cal="208" data-p="20" data-c="0" data-f="13"><span>Salmon Fillet</span><span>+208</span></button>
+            <button type="button" class="hero-food-btn" data-cal="150" data-p="5" data-c="27" data-f="3"><span>Oatmeal Bowl</span><span>+150</span></button>
+            <button type="button" class="hero-food-btn" data-cal="120" data-p="1" data-c="6" data-f="11"><span>Half Avocado</span><span>+120</span></button>
           </div>
         </div>
       </div>
@@ -196,7 +156,7 @@
     <section class="section section-surface" id="features">
       <div class="section-center">
         <h2 class="section-title">Everything required for daily tracking</h2>
-        <p class="section-sub">Focused tools with zero subscription gates, zero ads, and full offline support.</p>
+        <p class="section-sub">Built for fast logging with full offline support and no subscription walls.</p>
       </div>
 
       <div class="features-grid">
@@ -324,27 +284,41 @@
       setTimeout(() => Auth.openModal('login-modal'), 200);
     }
 
-    /* Hero carousel */
-    (function initCarousel() {
-      const slides = document.querySelectorAll('.hero-slide');
-      const dots   = document.querySelectorAll('.hero-carousel-dot');
-      let current  = 0;
-      let timer;
+    /* Interactive hero live nutrition preview */
+    (function initHeroPreview() {
+      const state = { cal: 620, p: 46, c: 62, f: 18 };
+      const goal  = { cal: 2000, p: 150, c: 250, f: 65 };
+      const ring  = document.getElementById('hero-ring-fg');
+      const circ  = 251.3;
 
-      function goTo(n) {
-        slides[current].classList.remove('active');
-        dots[current].classList.remove('active');
-        current = (n + slides.length) % slides.length;
-        slides[current].classList.add('active');
-        dots[current].classList.add('active');
+      function render() {
+        document.getElementById('hero-demo-cal').textContent = state.cal.toLocaleString();
+        document.getElementById('hero-demo-p').textContent   = `${state.p}g / ${goal.p}g`;
+        document.getElementById('hero-demo-c').textContent   = `${state.c}g / ${goal.c}g`;
+        document.getElementById('hero-demo-f').textContent   = `${state.f}g / ${goal.f}g`;
+        document.getElementById('hero-bar-p').style.width    = Math.min((state.p / goal.p) * 100, 100) + '%';
+        document.getElementById('hero-bar-c').style.width    = Math.min((state.c / goal.c) * 100, 100) + '%';
+        document.getElementById('hero-bar-f').style.width    = Math.min((state.f / goal.f) * 100, 100) + '%';
+        const pct = Math.min(state.cal / goal.cal, 1);
+        ring.style.strokeDashoffset = (circ * (1 - pct)).toFixed(1);
       }
 
-      function resetAuto() { clearInterval(timer); timer = setInterval(() => goTo(current + 1), 5000); }
+      document.querySelectorAll('.hero-food-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.cal += Number(btn.dataset.cal);
+          state.p   += Number(btn.dataset.p);
+          state.c   += Number(btn.dataset.c);
+          state.f   += Number(btn.dataset.f);
+          render();
+        });
+      });
 
-      document.getElementById('carouselNext').addEventListener('click', () => { goTo(current + 1); resetAuto(); });
-      document.getElementById('carouselPrev').addEventListener('click', () => { goTo(current - 1); resetAuto(); });
-      dots.forEach(dot => dot.addEventListener('click', () => { goTo(parseInt(dot.dataset.slide, 10)); resetAuto(); }));
-      resetAuto();
+      document.getElementById('hero-demo-reset').addEventListener('click', () => {
+        state.cal = 620; state.p = 46; state.c = 62; state.f = 18;
+        render();
+      });
+
+      render();
     })();
 
     /* Get Started modal */

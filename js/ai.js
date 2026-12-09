@@ -11,7 +11,7 @@ const AI_KEY_STORAGE = 'fitfuel_gemini_key';
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
 let chatHistory = [];
-let chatFoods   = [];
+let chatFoods = [];
 let attachedPhoto = null; // { base64, mimeType, dataUrl, name }
 
 function getAiKey() {
@@ -40,7 +40,7 @@ function toggleAiSettings() {
 }
 
 /* ── Chat message rendering (XSS-safe + Markdown) ────────── */
-const BOT_ICON_SVG  = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/></svg>';
+const BOT_ICON_SVG = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/></svg>';
 const USER_ICON_SVG = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 
 function addBotMessage(text) {
@@ -78,9 +78,9 @@ function updateRunningTotal() {
   actions.style.display = 'flex';
 
   const totalCal = chatFoods.reduce((s, f) => s + (f.cal || 0), 0);
-  const totalP   = chatFoods.reduce((s, f) => s + (f.protein || 0), 0);
-  const totalC   = chatFoods.reduce((s, f) => s + (f.carbs || 0), 0);
-  const totalF   = chatFoods.reduce((s, f) => s + (f.fat || 0), 0);
+  const totalP = chatFoods.reduce((s, f) => s + (f.protein || 0), 0);
+  const totalC = chatFoods.reduce((s, f) => s + (f.carbs || 0), 0);
+  const totalF = chatFoods.reduce((s, f) => s + (f.fat || 0), 0);
 
   let html = '<div class="ai-total-title">Detected Foods</div>';
   chatFoods.forEach((f, i) => {
@@ -130,7 +130,7 @@ function handlePhotoSelected(event) {
       ctx.drawImage(img, 0, 0, w, h);
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      const base64  = dataUrl.split(',')[1];
+      const base64 = dataUrl.split(',')[1];
       attachedPhoto = { base64, mimeType: 'image/jpeg', dataUrl, name: file.name };
 
       document.getElementById('ai-photo-thumb').src = dataUrl;
@@ -151,10 +151,10 @@ function clearAttachedPhoto() {
 
 /* ── Send text / photo message to Gemini ─────────────────── */
 async function sendChatMessage() {
-  const input    = document.getElementById('ai-chat-input');
-  const text     = input.value.trim();
+  const input = document.getElementById('ai-chat-input');
+  const text = input.value.trim();
   const statusEl = document.getElementById('ai-chat-status');
-  const sendBtn  = document.getElementById('btn-ai-send');
+  const sendBtn = document.getElementById('btn-ai-send');
 
   if (!text && !attachedPhoto) return;
 
@@ -274,12 +274,12 @@ function logChatMeals() {
 
 function resetChat() {
   chatHistory = [];
-  chatFoods   = [];
+  chatFoods = [];
   clearAttachedPhoto();
   document.getElementById('ai-chat-messages').innerHTML = `
     <div class="ai-msg ai-msg-bot">
       <span class="ai-msg-icon" aria-hidden="true">${BOT_ICON_SVG}</span>
-      <div class="ai-msg-bubble"><p class="ai-md-p">Describe what you ate or attach a <strong>meal photo</strong> — I will estimate calories and macros for you.</p></div>
+      <div class="ai-msg-bubble"><p class="ai-md-p">Describe what you ate or attach a <strong>meal photo</strong> to estimate calories and macros.</p></div>
     </div>`;
   updateRunningTotal();
   const st = document.getElementById('ai-chat-status');
@@ -298,10 +298,10 @@ document.getElementById('ai-chat-input').addEventListener('keydown', e => {
    AI WEEKLY MEAL PLANNER GENERATOR
 ════════════════════════════════════════════════════════════ */
 async function generateAiMealPlan() {
-  const apiKey   = getAiKey();
+  const apiKey = getAiKey();
   const statusEl = document.getElementById('planner-status');
-  const btn      = document.getElementById('btn-ai-planner');
-  const pref     = (document.getElementById('ai-planner-pref')?.value || '').trim();
+  const btn = document.getElementById('btn-ai-planner');
+  const pref = (document.getElementById('ai-planner-pref')?.value || '').trim();
 
   if (!apiKey) {
     switchPanel('panel-calories');
@@ -339,7 +339,7 @@ Each value must be a concise meal string ending with its estimated calories in p
     }
 
     const data = await res.json();
-    const raw  = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const plan = JSON.parse(raw);
 
     DAYS.forEach(day => {
@@ -370,14 +370,14 @@ Each value must be a concise meal string ending with its estimated calories in p
 ════════════════════════════════════════════════════════════ */
 const MIC_KEY = 'fitfuel_mic_id';
 let testStream = null;
-let testAnim   = null;
+let testAnim = null;
 
 async function loadMics() {
-  const select      = document.getElementById('ai-mic-select');
-  const status      = document.getElementById('ai-mic-status');
+  const select = document.getElementById('ai-mic-select');
+  const status = document.getElementById('ai-mic-status');
   const speechCheck = document.getElementById('ai-speech-check');
 
-  const hasSR    = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
   const isSecure = window.isSecureContext;
   if (speechCheck) {
     speechCheck.innerHTML = (isSecure ? '✅' : '❌') + ' HTTPS: ' + (isSecure ? 'yes' : 'no — mic needs HTTPS')
@@ -438,7 +438,7 @@ function stopTest() {
 }
 
 function recordAndPlay() {
-  const btn    = document.getElementById('btn-test-mic');
+  const btn = document.getElementById('btn-test-mic');
   const status = document.getElementById('ai-mic-test-status');
   const select = document.getElementById('ai-mic-select');
   const deviceId = select.value;
@@ -453,7 +453,7 @@ function recordAndPlay() {
     .then(stream => {
       testStream = stream;
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const source   = audioCtx.createMediaStreamSource(stream);
+      const source = audioCtx.createMediaStreamSource(stream);
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
@@ -476,7 +476,7 @@ function recordAndPlay() {
         audioCtx.close();
         stopTest();
         const blob = new Blob(chunks, { type: 'audio/webm' });
-        const url  = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audio.play();
         btn.textContent = '🔴 Record & Play';

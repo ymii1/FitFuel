@@ -1184,6 +1184,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeServingModal();
     closeEditModal();
+    closeBarcodeScanner();
+    closeRecipeModal();
   } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
     const qa = document.getElementById('qa-search');
     if (qa && document.getElementById('panel-calories').classList.contains('active')) {
@@ -1197,3 +1199,376 @@ window.addEventListener('fitfuel:themechange', () => {
   if (document.getElementById('panel-macros').classList.contains('active')) drawDonut();
   if (document.getElementById('panel-progress').classList.contains('active')) drawCharts();
 });
+
+/* ════════════════════════════════════════════════════════════
+   CAMERA BARCODE SCANNER (Native BarcodeDetector + Fallback)
+════════════════════════════════════════════════════════════ */
+let barcodeStream = null;
+let barcodeTimer  = null;
+
+async function openBarcodeScanner() {
+  const overlay  = document.getElementById('barcode-overlay');
+  const video    = document.getElementById('barcode-video');
+  const statusEl = document.getElementById('barcode-status');
+  const manualEl = document.getElementById('barcode-manual-input');
+
+  if (manualEl) manualEl.value = '';
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusEl.textContent = 'Camera unavailable in this browser. Type the barcode digits below instead.';
+    statusEl.className = 'voice-status error';
+    return;
+  }
+
+  statusEl.textContent = 'Starting camera...';
+  statusEl.className = 'voice-status listening';
+
+  try {
+    barcodeStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false,
+    });
+    video.srcObject = barcodeStream;
+    await video.play();
+
+    if (!('BarcodeDetector' in window)) {
+      statusEl.textContent = 'Live auto-scan requires Chrome or Edge. Read the digits and enter them below.';
+      statusEl.className = 'voice-status';
+      return;
+    }
+
+    const detector = new window.BarcodeDetector({
+      formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+    });
+    statusEl.textContent = 'Point camera at a barcode...';
+    statusEl.className = 'voice-status listening';
+
+    barcodeTimer = setInterval(async () => {
+      if (!barcodeStream || video.readyState < 2) return;
+      try {
+        const codes = await detector.detect(video);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          const code = codes[0].rawValue.trim();
+          closeBarcodeScanner();
+          document.getElementById('qa-search').value = code;
+          searchQuery = code;
+          showToast(`Scanned barcode: ${code}`);
+          searchOpenFoodFacts();
+        }
+      } catch { /* ignore transient frame errors */ }
+    }, 280);
+  } catch (err) {
+    statusEl.textContent = 'Camera access denied or unavailable. Enter barcode digits below.';
+    statusEl.className = 'voice-status error';
+  }
+}
+
+function closeBarcodeScanner() {
+  if (barcodeTimer) { clearInterval(barcodeTimer); barcodeTimer = null; }
+  if (barcodeStream) {
+    barcodeStream.getTracks().forEach(t => t.stop());
+    barcodeStream = null;
+  }
+  const video = document.getElementById('barcode-video');
+  if (video) video.srcObject = null;
+  const overlay = document.getElementById('barcode-overlay');
+  if (overlay && overlay.classList.contains('active')) {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+}
+
+function lookupManualBarcode() {
+  const code = document.getElementById('barcode-manual-input').value.trim();
+  if (!code) return;
+  closeBarcodeScanner();
+  document.getElementById('qa-search').value = code;
+  searchQuery = code;
+  searchOpenFoodFacts();
+}
+
+document.getElementById('barcode-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('barcode-overlay')) closeBarcodeScanner();
+});
+
+/* ════════════════════════════════════════════════════════════
+   SAVED MEALS / RECIPE BUILDER
+════════════════════════════════════════════════════════════ */
+let recipeIngredients = [];
+
+function openRecipeModal() {
+  recipeIngredients = [];
+  document.getElementById('recipe-name').value = '';
+  document.getElementById('recipe-qty').value  = '1';
+
+  const sel = document.getElementById('recipe-food-select');
+  sel.innerHTML = '';
+  foodLibrary.forEach((f, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `${f.name} (${f.cal} kcal)`;
+    sel.appendChild(opt);
+  });
+
+  renderRecipeIngredients();
+  document.getElementById('recipe-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeRecipeModal() {
+  const overlay = document.getElementById('recipe-overlay');
+  if (overlay && overlay.classList.contains('active')) {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+}
+
+function addRecipeIngredient() {
+  const idx  = parseInt(document.getElementById('recipe-food-select').value, 10);
+  const qty  = parseFloat(document.getElementById('recipe-qty').value) || 1;
+  const food = foodLibrary[idx];
+  if (!food || qty <= 0) return;
+
+  recipeIngredients.push({
+    name: food.name,
+    qty,
+    cal:     Math.round(food.cal * qty),
+    protein: Math.round(food.protein * qty),
+    carbs:   Math.round(food.carbs * qty),
+    fat:     Math.round(food.fat * qty),
+  });
+  document.getElementById('recipe-qty').value = '1';
+  renderRecipeIngredients();
+}
+
+function removeRecipeIngredient(i) {
+  recipeIngredients.splice(i, 1);
+  renderRecipeIngredients();
+}
+
+function renderRecipeIngredients() {
+  const list = document.getElementById('recipe-items-list');
+  if (recipeIngredients.length === 0) {
+    list.innerHTML = '<p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:0.75rem 0;">Add ingredients above to build your meal.</p>';
+  } else {
+    list.innerHTML = recipeIngredients.map((item, i) => `
+      <div class="recipe-item-row">
+        <div>
+          <strong>${FitFuelStorage.escapeHtml(item.name)}</strong>
+          <span class="recipe-item-meta"> × ${item.qty}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <span class="recipe-item-meta">${item.cal} kcal</span>
+          <button type="button" class="ai-total-del" aria-label="Remove ingredient" onclick="removeRecipeIngredient(${i})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const tot = recipeIngredients.reduce((acc, item) => ({
+    cal: acc.cal + item.cal,
+    p:   acc.p + item.protein,
+    c:   acc.c + item.carbs,
+    f:   acc.f + item.fat,
+  }), { cal: 0, p: 0, c: 0, f: 0 });
+
+  document.getElementById('recipe-total-cal').textContent    = `${tot.cal.toLocaleString()} kcal`;
+  document.getElementById('recipe-total-macros').textContent = `P: ${tot.p}g \u00a0 C: ${tot.c}g \u00a0 F: ${tot.f}g`;
+}
+
+function saveRecipeMeal(andLogNow) {
+  const name = document.getElementById('recipe-name').value.trim();
+  if (!name) { showToast('Give your saved meal a name.'); return; }
+  if (recipeIngredients.length === 0) { showToast('Add at least one ingredient.'); return; }
+
+  const tot = recipeIngredients.reduce((acc, item) => ({
+    cal: acc.cal + item.cal,
+    p:   acc.p + item.protein,
+    c:   acc.c + item.carbs,
+    f:   acc.f + item.fat,
+  }), { cal: 0, p: 0, c: 0, f: 0 });
+
+  addToLibrary(name, tot.cal, tot.p, tot.c, tot.f, 'custom', '');
+  renderQuickAdd();
+
+  if (andLogNow) {
+    const slot = getDefaultMealSlot();
+    meals.push({ name, cal: tot.cal, protein: tot.p, carbs: tot.c, fat: tot.f, slot });
+    save(`meals_${activeDate}`, meals);
+    renderCalories();
+    showToast(`Saved "${name}" to My Foods and logged to ${slot}.`);
+  } else {
+    showToast(`Saved "${name}" to My Foods.`);
+  }
+  closeRecipeModal();
+}
+
+document.getElementById('recipe-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('recipe-overlay')) closeRecipeModal();
+});
+
+/* ════════════════════════════════════════════════════════════
+   WEEKLY SUMMARY CARD (SHAREABLE 1080x1080 PNG EXPORT)
+════════════════════════════════════════════════════════════ */
+function downloadWeeklySummaryCard() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const today  = FitFuelStorage.getLocalDateKey();
+  const days   = [];
+  let totalMeals = 0;
+  let totalProtein = 0;
+  let loggedDayCount = 0;
+
+  for (let i = 6; i >= 0; i--) {
+    const key = FitFuelStorage.shiftDateKey(today, -i);
+    const ms  = load(`meals_${key}`, []);
+    const dt  = FitFuelStorage.parseDateKey(key);
+    const cal = ms.reduce((s, m) => s + (m.cal || 0), 0);
+    const pro = ms.reduce((s, m) => s + (m.protein || 0), 0);
+    if (ms.length > 0) loggedDayCount++;
+    totalMeals += ms.length;
+    totalProtein += pro;
+    days.push({
+      label: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+      cal,
+    });
+  }
+
+  const avgCal = loggedDayCount ? Math.round(days.reduce((s, d) => s + d.cal, 0) / loggedDayCount) : 0;
+  const avgPro = loggedDayCount ? Math.round(totalProtein / loggedDayCount) : 0;
+  const streak = calcStreak();
+  const rangeStart = FitFuelStorage.parseDateKey(FitFuelStorage.shiftDateKey(today, -6))
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const rangeEnd = FitFuelStorage.parseDateKey(today)
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const ctx = canvas.getContext('2d');
+
+  // Theme colors
+  const bg      = isDark ? '#121315' : '#f5f4f0';
+  const surface = isDark ? '#1a1c1f' : '#ffffff';
+  const border  = isDark ? '#2c3035' : '#e4e2dc';
+  const accent  = isDark ? '#22c58b' : '#1b5e43';
+  const textPri = isDark ? '#ecece9' : '#18181b';
+  const textSec = isDark ? '#a6a7ad' : '#52525b';
+  const textMut = isDark ? '#767880' : '#71717a';
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 1080);
+
+  // Header
+  ctx.fillStyle = accent;
+  ctx.font = '700 32px Plus Jakarta Sans, sans-serif';
+  ctx.fillText('FitFuel', 72, 104);
+
+  ctx.fillStyle = textMut;
+  ctx.font = '500 24px JetBrains Mono, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${rangeStart} - ${rangeEnd}`, 1008, 102);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = textPri;
+  ctx.font = '400 64px Instrument Serif, Georgia, serif';
+  ctx.fillText('Weekly Nutrition Recap', 72, 186);
+
+  if (user && user.name) {
+    ctx.fillStyle = textSec;
+    ctx.font = '500 24px Plus Jakarta Sans, sans-serif';
+    ctx.fillText(user.name, 72, 228);
+  }
+
+  // 4 KPI tiles (2x2)
+  const kpis = [
+    { label: 'Avg. Daily Calories', val: avgCal ? `${avgCal.toLocaleString()} kcal` : '—' },
+    { label: 'Avg. Daily Protein',  val: avgPro ? `${avgPro} g` : '—' },
+    { label: 'Logging Streak',      val: `${streak} ${streak === 1 ? 'day' : 'days'}` },
+    { label: 'Meals Logged',        val: `${totalMeals}` },
+  ];
+
+  kpis.forEach((k, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = 72 + col * 480;
+    const y = 276 + row * 164;
+    ctx.fillStyle = surface;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, 456, 140, 16);
+    else ctx.rect(x, y, 456, 140);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = textSec;
+    ctx.font = '600 22px Plus Jakarta Sans, sans-serif';
+    ctx.fillText(k.label, x + 28, y + 48);
+
+    ctx.fillStyle = idx === 0 ? accent : textPri;
+    ctx.font = '600 44px JetBrains Mono, monospace';
+    ctx.fillText(k.val, x + 28, y + 108);
+  });
+
+  // 7-day bar chart card
+  const cx = 72, cy = 628, cw = 936, ch = 352;
+  ctx.fillStyle = surface;
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(cx, cy, cw, ch, 16);
+  else ctx.rect(cx, cy, cw, ch);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = textPri;
+  ctx.font = '700 24px Plus Jakarta Sans, sans-serif';
+  ctx.fillText('7-Day Calorie Intake', cx + 32, cy + 48);
+
+  const maxCal = Math.max(...days.map(d => d.cal), calGoal, 1);
+  const plotX = cx + 48, plotY = cy + 84, plotW = cw - 96, plotH = 200;
+
+  // Goal dashed line
+  const goalY = plotY + plotH - (calGoal / maxCal) * plotH;
+  ctx.save();
+  ctx.strokeStyle = textMut;
+  ctx.setLineDash([8, 8]);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(plotX, goalY);
+  ctx.lineTo(plotX + plotW, goalY);
+  ctx.stroke();
+  ctx.restore();
+
+  const barStep = plotW / 7;
+  const barW = 68;
+  days.forEach((d, i) => {
+    const bx = plotX + i * barStep + (barStep - barW) / 2;
+    const bh = d.cal > 0 ? Math.max((d.cal / maxCal) * plotH, 8) : 4;
+    const by = plotY + plotH - bh;
+
+    ctx.fillStyle = d.cal > 0 ? accent : border;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, barW, bh, 8);
+    else ctx.rect(bx, by, barW, bh);
+    ctx.fill();
+
+    ctx.fillStyle = textSec;
+    ctx.font = '600 20px Plus Jakarta Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.label, bx + barW / 2, plotY + plotH + 34);
+  });
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = textMut;
+  ctx.font = '500 20px JetBrains Mono, monospace';
+  ctx.fillText('ymii1.github.io/FitFuel', 72, 1034);
+
+  const a = document.createElement('a');
+  a.download = `fitfuel-weekly-${today}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  showToast('Weekly summary PNG downloaded.');
+}

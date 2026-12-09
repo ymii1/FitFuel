@@ -40,11 +40,14 @@ function toggleAiSettings() {
 }
 
 /* ── Chat message rendering (XSS-safe + Markdown) ────────── */
+const BOT_ICON_SVG  = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/></svg>';
+const USER_ICON_SVG = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+
 function addBotMessage(text) {
   const container = document.getElementById('ai-chat-messages');
   const msg = document.createElement('div');
   msg.className = 'ai-msg ai-msg-bot';
-  msg.innerHTML = `<span class="ai-msg-icon">🤖</span><div class="ai-msg-bubble">${FitFuelStorage.renderSimpleMarkdown(text)}</div>`;
+  msg.innerHTML = `<span class="ai-msg-icon" aria-hidden="true">${BOT_ICON_SVG}</span><div class="ai-msg-bubble">${FitFuelStorage.renderSimpleMarkdown(text)}</div>`;
   container.appendChild(msg);
   container.scrollTop = container.scrollHeight;
 }
@@ -57,7 +60,7 @@ function addUserMessage(text, photoDataUrl = null) {
     ? `<img src="${photoDataUrl}" alt="Meal photo" class="ai-chat-thumb" />`
     : '';
   const textHtml = text ? `<div>${FitFuelStorage.escapeHtml(text)}</div>` : '';
-  msg.innerHTML = `<div class="ai-msg-bubble">${imgHtml}${textHtml}</div><span class="ai-msg-icon">👤</span>`;
+  msg.innerHTML = `<div class="ai-msg-bubble">${imgHtml}${textHtml}</div><span class="ai-msg-icon" aria-hidden="true">${USER_ICON_SVG}</span>`;
   container.appendChild(msg);
   container.scrollTop = container.scrollHeight;
 }
@@ -79,7 +82,7 @@ function updateRunningTotal() {
   const totalC   = chatFoods.reduce((s, f) => s + (f.carbs || 0), 0);
   const totalF   = chatFoods.reduce((s, f) => s + (f.fat || 0), 0);
 
-  let html = '<div class="ai-total-title">📋 Detected Foods (click ✕ to remove any item):</div>';
+  let html = '<div class="ai-total-title">Detected Foods</div>';
   chatFoods.forEach((f, i) => {
     html += `<div class="ai-total-item">
       <span class="ai-total-name">${FitFuelStorage.escapeHtml(f.name)}</span>
@@ -165,13 +168,13 @@ async function sendChatMessage() {
 
   const photo = attachedPhoto;
   const userPromptText = text || 'Analyze this meal photo and estimate the calories, protein, carbs, and fat.';
-  addUserMessage(text || '📷 Analyzing meal photo...', photo ? photo.dataUrl : null);
+  addUserMessage(text || 'Analyzing meal photo...', photo ? photo.dataUrl : null);
   input.value = '';
   clearAttachedPhoto();
 
   sendBtn.disabled = true;
   sendBtn.textContent = '...';
-  statusEl.textContent = photo ? '📷 Analyzing food photo...' : '🤖 Thinking...';
+  statusEl.textContent = photo ? 'Analyzing food photo...' : 'Estimating nutrition...';
   statusEl.className = 'voice-status listening';
 
   const userParts = [];
@@ -265,7 +268,7 @@ function logChatMeals() {
   chatFoods = [];
   chatHistory = [];
   updateRunningTotal();
-  addBotMessage(`✅ Logged **${count} ${count === 1 ? 'item' : 'items'}** to **${slot}** (${FitFuelStorage.formatDateLabel(activeDate)})!`);
+  addBotMessage(`Logged **${count} ${count === 1 ? 'item' : 'items'}** to **${slot}** (${FitFuelStorage.formatDateLabel(activeDate)}).`);
   showToast(`Logged ${count} AI meal(s) to ${slot}`);
 }
 
@@ -275,8 +278,8 @@ function resetChat() {
   clearAttachedPhoto();
   document.getElementById('ai-chat-messages').innerHTML = `
     <div class="ai-msg ai-msg-bot">
-      <span class="ai-msg-icon">🤖</span>
-      <div class="ai-msg-bubble"><p class="ai-md-p">Hi! Tell me what you ate or snap a 📷 <strong>photo of your meal</strong> — I'll estimate the calories &amp; macros for you!</p></div>
+      <span class="ai-msg-icon" aria-hidden="true">${BOT_ICON_SVG}</span>
+      <div class="ai-msg-bubble"><p class="ai-md-p">Describe what you ate or attach a <strong>meal photo</strong> — I will estimate calories and macros for you.</p></div>
     </div>`;
   updateRunningTotal();
   const st = document.getElementById('ai-chat-status');
@@ -308,8 +311,8 @@ async function generateAiMealPlan() {
   }
 
   btn.disabled = true;
-  btn.textContent = '✨ Generating...';
-  statusEl.textContent = `🤖 Creating a 7-day plan for ~${calGoal} kcal/day...`;
+  btn.textContent = 'Generating...';
+  statusEl.textContent = `Creating a 7-day plan for ~${calGoal} kcal/day...`;
   statusEl.className = 'voice-status listening';
 
   const prompt = `Create a practical, varied 7-day meal plan tailored to:
@@ -351,14 +354,14 @@ Each value must be a concise meal string ending with its estimated calories in p
 
     save(PLANNER_KEY, plannerData);
     buildPlanner();
-    statusEl.textContent = '✅ 7-day meal plan generated! Click "+ Log" on any meal to add it to your daily counter.';
+    statusEl.textContent = '7-day meal plan generated. Click "+ Log" on any meal to add it to your daily counter.';
     statusEl.className = 'voice-status success';
   } catch (err) {
     statusEl.textContent = 'Error generating plan: ' + err.message;
     statusEl.className = 'voice-status error';
   } finally {
     btn.disabled = false;
-    btn.textContent = '✨ AI Generate Week';
+    btn.textContent = 'AI Generate Week';
   }
 }
 

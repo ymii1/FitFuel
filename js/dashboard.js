@@ -41,7 +41,8 @@ function getDefaultMealSlot() {
 }
 
 const MEAL_SLOTS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
-const SLOT_ICONS = { Breakfast: '🌅', Lunch: '☀️', Dinner: '🌙', Snack: '🍎' };
+const ICON_EDIT = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+const ICON_X    = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
 /* ════════════════════════════════════════════════════════════
    TAB NAVIGATION
@@ -182,7 +183,7 @@ function renderMealList() {
     const header = document.createElement('div');
     header.className = 'meal-group-header';
     header.innerHTML = `
-      <span>${SLOT_ICONS[slot]} ${slot}</span>
+      <span>${slot}</span>
       <span class="meal-group-cal">${Math.round(subCal).toLocaleString()} kcal</span>
     `;
     section.appendChild(header);
@@ -197,8 +198,8 @@ function renderMealList() {
         </div>
         <div class="meal-entry-actions">
           <span class="meal-entry-cal">${Math.round(m.cal || 0).toLocaleString()} kcal</span>
-          <button class="btn-edit-meal" title="Edit meal" onclick="openEditModal(${idx})">✎</button>
-          <button class="btn-del-meal" title="Remove" onclick="deleteMeal(${idx})">×</button>
+          <button class="btn-edit-meal" aria-label="Edit meal" title="Edit meal" onclick="openEditModal(${idx})">${ICON_EDIT}</button>
+          <button class="btn-del-meal" aria-label="Remove meal" title="Remove" onclick="deleteMeal(${idx})">${ICON_X}</button>
         </div>`;
       section.appendChild(el);
     });
@@ -353,13 +354,13 @@ function drawDonut() {
   if (total === 0) {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#e6f0ef';
+    ctx.fillStyle = '#efede8';
     ctx.fill();
   } else {
     const slices = [
-      { val: totalP, color: '#B2EDC5' },
-      { val: totalC, color: '#9DC0BC' },
-      { val: totalF, color: '#7C7287' },
+      { val: totalP, color: '#1b5e43' },
+      { val: totalC, color: '#6ba88e' },
+      { val: totalF, color: '#a8a29e' },
     ];
     let start = -Math.PI / 2;
     slices.forEach(s => {
@@ -543,7 +544,8 @@ function getLast7DayCalories() {
 function renderProgress() {
   const lastW = weightLog.length ? weightLog[weightLog.length - 1].kg : null;
   document.getElementById('prog-current-weight').textContent = lastW ? lastW + ' kg' : '—';
-  document.getElementById('prog-streak').textContent = calcStreak() + ' 🔥';
+  const streak = calcStreak();
+  document.getElementById('prog-streak').textContent = `${streak} ${streak === 1 ? 'day' : 'days'}`;
   const last7 = getLast7DayCalories();
   const loggedDays = last7.filter(d => d.cal > 0);
   const avg = loggedDays.length
@@ -563,7 +565,7 @@ function drawCharts() {
     wCtx, wCanvas,
     recent.map(e => FitFuelStorage.parseDateKey(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
     recent.map(e => e.kg),
-    '#9DC0BC', 'kg', 'No weight entries yet'
+    '#6ba88e', 'kg', 'No weight entries yet'
   );
 
   const cCanvas = document.getElementById('calorie-chart');
@@ -572,7 +574,7 @@ function drawCharts() {
     cCtx, cCanvas,
     last7Cal.map(d => d.date),
     last7Cal.map(d => d.cal),
-    '#B2EDC5', 'kcal', 'Log meals to see your 7-day trend'
+    '#1b5e43', 'kcal', 'Log meals to see your 7-day trend'
   );
 }
 
@@ -754,10 +756,9 @@ function renderQuickAdd() {
     chip.className = 'qa-chip';
     const isUserFood = food.id && food.id.startsWith('u_');
     chip.innerHTML = `
-      ${isUserFood ? `<button class="qa-del" title="Remove from library" onclick="removeFromLibrary('${food.id}')">&#x2715;</button>` : ''}
-      <span class="qa-emoji">${food.emoji}</span>
+      ${isUserFood ? `<button class="qa-del" aria-label="Remove from library" title="Remove from library" onclick="removeFromLibrary('${food.id}')">&#x2715;</button>` : ''}
       <span class="qa-name">${FitFuelStorage.escapeHtml(food.name)}</span>
-      <span class="qa-cal">${food.cal} kcal</span>`;
+      <span class="qa-cal">${food.cal} kcal · P ${food.protein}g</span>`;
     chip.addEventListener('click', e => {
       if (e.target.closest('.qa-del')) return;
       openServingModal(food);
@@ -788,7 +789,6 @@ function openServingModal(food) {
   currentServingFood = food;
   currentUnit = 'servings';
 
-  document.getElementById('sm-emoji').textContent = food.emoji;
   document.getElementById('sm-name').textContent  = food.name;
   document.getElementById('sm-base').textContent  = `1 serving = ${food.cal} kcal`;
   document.getElementById('sm-amount').value = '1';
@@ -968,7 +968,7 @@ function toggleVoiceInput() {
   voicing = true;
   document.getElementById('mic-btn').classList.add('listening');
   document.getElementById('voice-status').textContent =
-    '🎤 Listening... Say e.g. "Chicken breast 300 calories 30 protein 10 carbs 5 fat"';
+    'Listening... Say e.g. "Chicken breast 300 calories 30 protein 10 carbs 5 fat"';
   document.getElementById('voice-status').className = 'voice-status listening';
   recognition.start();
 }
@@ -991,5 +991,5 @@ if (initialQuery) {
 
 // Notify if Calculator targets were just applied
 if (new URLSearchParams(location.search).get('applied') === '1') {
-  showToast('✅ Calculator targets applied to your dashboard!');
+  showToast('Calculator targets applied to your dashboard.');
 }

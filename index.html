@@ -8,117 +8,60 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="favicon.png" />
-  <meta name="theme-color" content="#4a3f5c" />
+  <meta name="theme-color" content="#1b5e43" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="FitFuel" />
 </head>
 <body>
 
-  <!-- ══ LOGIN MODAL ════════════════════════════════════════════ -->
-  <div class="auth-modal" id="login-modal" role="dialog" aria-modal="true" aria-label="Log In">
-    <div class="auth-modal-box">
-      <button class="auth-modal-close" aria-label="Close" onclick="Auth.closeModal('login-modal')">&times;</button>
-      <div class="auth-modal-logo"><img src="logo.png" alt="FitFuel" /></div>
-      <h2>Welcome back</h2>
-      <p class="auth-sub">Log in to access your dashboard &amp; data.</p>
-      <div class="auth-error" id="login-error"></div>
-      <form id="login-form" novalidate>
-        <div class="form-group">
-          <label for="login-email">Email</label>
-          <input type="email" id="login-email" placeholder="you@email.com" required />
-        </div>
-        <div class="form-group">
-          <label for="login-password">Password</label>
-          <input type="password" id="login-password" placeholder="Enter your password" required />
-        </div>
-        <button type="submit" class="btn-auth">Log In</button>
-      </form>
-      <p class="auth-switch">No account? <a href="#" id="switch-to-signup">Sign up free</a></p>
-    </div>
-  </div>
-
-  <!-- ══ SIGNUP MODAL ════════════════════════════════════════════ -->
-  <div class="auth-modal" id="signup-modal" role="dialog" aria-modal="true" aria-label="Sign Up">
-    <div class="auth-modal-box">
-      <button class="auth-modal-close" aria-label="Close" onclick="Auth.closeModal('signup-modal')">&times;</button>
-      <div class="auth-modal-logo"><img src="logo.png" alt="FitFuel" /></div>
-      <h2>Create account</h2>
-      <p class="auth-sub">Start tracking your nutrition for free.</p>
-      <div class="auth-error" id="signup-error"></div>
-      <form id="signup-form" novalidate>
-        <div class="form-group">
-          <label for="signup-name">Full Name</label>
-          <input type="text" id="signup-name" placeholder="Your name" required />
-        </div>
-        <div class="form-group">
-          <label for="signup-email">Email</label>
-          <input type="email" id="signup-email" placeholder="you@email.com" required />
-        </div>
-        <div class="form-group">
-          <label for="signup-password">Password</label>
-          <input type="password" id="signup-password" placeholder="Choose a password" required minlength="6" />
-        </div>
-        <button type="submit" class="btn-auth">Create Account</button>
-      </form>
-      <p class="auth-switch">Already have an account? <a href="#" id="switch-to-login">Log in</a></p>
-    </div>
-  </div>
-
-  <!-- ══ NEW: GET STARTED MODAL (Lab 2 — Modal + Floating Labels) ══ -->
+  <!-- GET STARTED MODAL -->
   <div class="cta-modal" id="getstarted-modal" role="dialog" aria-modal="true" aria-label="Get Started">
     <div class="cta-modal-box">
       <button class="cta-modal-close" aria-label="Close" id="getstarted-close">&times;</button>
-      <h2>Get Started Free 🚀</h2>
-      <p class="cta-modal-sub">Tell us a little about yourself and we'll personalise your experience.</p>
+      <h2>Get started free</h2>
+      <p class="cta-modal-sub">Set your primary goal to personalize your nutrition dashboard.</p>
 
       <form id="getstarted-form" novalidate>
-        <!-- Floating Label: Name -->
         <div class="float-group">
-          <input type="text" id="gs-name" placeholder=" " required />
+          <input type="text" id="gs-name" placeholder="Your name" required />
           <label for="gs-name">Full Name</label>
         </div>
-        <!-- Floating Label: Email -->
         <div class="float-group">
-          <input type="email" id="gs-email" placeholder=" " required />
+          <input type="email" id="gs-email" placeholder="you@email.com" required />
           <label for="gs-email">Email Address</label>
         </div>
-        <!-- Floating Label: Goal (select) -->
         <div class="float-group">
           <select id="gs-goal" required>
-            <option value="" disabled selected></option>
+            <option value="" disabled selected>Select a goal</option>
             <option value="lose">Lose Weight</option>
             <option value="maintain">Maintain Weight</option>
             <option value="gain">Build Muscle</option>
             <option value="health">Improve Overall Health</option>
           </select>
-          <label for="gs-goal">My Primary Goal</label>
+          <label for="gs-goal">Primary Goal</label>
         </div>
-
-        <div class="ff-tooltip-wrap" style="width:100%;">
-          <button type="submit" class="btn-cta-submit">Create My Free Account →</button>
-          <span class="ff-tooltip-bubble">No credit card required!</span>
-        </div>
+        <button type="submit" class="btn-cta-submit">Continue to Account Setup</button>
       </form>
     </div>
   </div>
 
-  <!-- ══ STICKY NAVBAR ══════════════════════════════════════════ -->
+  <!-- NAVBAR -->
   <nav class="navbar">
-    <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel Logo" /></a>
+    <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel" /></a>
 
     <ul class="nav-links">
       <li><a href="#top">Home</a></li>
       <li><a href="#features">Features</a></li>
       <li><a href="calculator.html">Calculator</a></li>
       <li><a href="about.html">About</a></li>
-      <li><a href="#contact">Contact</a></li>
     </ul>
 
-    <!-- Search field (hidden on mobile) -->
     <form class="nav-search-form" id="nav-search-form" role="search">
-      <input class="nav-search-input" id="nav-search-input" type="search" placeholder="Search foods, features…" aria-label="Search" />
-      <button class="nav-search-btn" type="submit">🔍</button>
+      <input class="nav-search-input" id="nav-search-input" type="search" placeholder="Search foods, tools..." aria-label="Search" />
+      <button class="nav-search-btn" type="submit" aria-label="Submit search">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
     </form>
 
     <div class="nav-actions">
@@ -135,16 +78,16 @@
   <div class="mobile-menu" id="mobile-menu">
     <div class="mobile-menu-inner">
       <form class="mobile-search" id="mobile-search-form" role="search">
-        <input class="mobile-search-input" id="mobile-search-input" type="search" placeholder="Search…" aria-label="Search" />
-        <button class="mobile-search-btn" type="submit">🔍</button>
+        <input class="mobile-search-input" id="mobile-search-input" type="search" placeholder="Search foods, tools..." aria-label="Search" />
+        <button class="mobile-search-btn" type="submit" aria-label="Submit search">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
       </form>
       <ul class="mobile-links">
         <li><a href="#top">Home</a></li>
         <li><a href="#features">Features</a></li>
         <li><a href="calculator.html">Calculator</a></li>
         <li><a href="about.html">About</a></li>
-        <li><a href="#contact">Contact</a></li>
-        <li><a href="dashboard.html" class="mobile-dash-link" id="mobile-dash-link" style="display:none;">Dashboard</a></li>
       </ul>
       <div class="mobile-actions">
         <a href="#" class="btn btn-ghost" id="mobile-login-btn">Log In</a>
@@ -153,237 +96,208 @@
     </div>
   </div>
 
-  <!-- ══ NEW: PROFILE COMPLETION PROGRESS BAR (Lab 2) ═══════════ -->
-  <div class="profile-progress-strip">
-    <div class="profile-progress-bar-track">
-      <div class="profile-progress-bar-fill" id="profile-prog-fill" style="width:0%"></div>
-    </div>
-    <p class="profile-progress-strip-label" id="profile-prog-label">
-      Complete your profile to get personalised targets — <strong>0% done</strong>
-    </p>
-  </div>
-
   <main class="page-content" id="top">
 
-    <!-- ══ HERO ═══════════════════════════════════════════════════ -->
+    <!-- HERO -->
     <section class="hero">
       <div class="hero-text">
-        <div class="hero-badge">New · Nutrition Tracking</div>
-        <h1>Track your meals.<br><em>Understand</em> your nutrition.<br>Reach your goals.</h1>
-        <p>Everything you need to manage your nutrition in one place — from calorie counting to macro tracking and progress monitoring.</p>
+        <div class="hero-badge">Offline-first PWA · Nutrition Tracker</div>
+        <h1>Track your meals. Understand your nutrition. Reach your goals.</h1>
+        <p>Log daily calories, macros, and hydration in seconds — with AI photo meal estimation, a weekly planner, and local-first privacy.</p>
         <div class="hero-actions">
-          <!-- CTA triggers Get Started modal -->
-          <button class="btn btn-mint" id="open-getstarted-btn">Get Started</button>
-          <a href="#features" class="btn btn-outline">Learn More</a>
+          <button class="btn btn-primary" id="open-getstarted-btn">Get Started Free</button>
+          <a href="calculator.html" class="btn btn-outline">Try TDEE Calculator</a>
         </div>
       </div>
 
-      <!-- NEW: CROSSFADE CAROUSEL (Lab 2) replaces static hero card -->
       <div class="hero-image">
-        <div class="hero-carousel" id="heroCarousel" aria-label="Feature highlights">
-
+        <div class="hero-carousel" id="heroCarousel" aria-label="Product previews">
           <div class="hero-carousel-slides">
 
-            <!-- Slide 1: Meal Tracking -->
             <div class="hero-slide active" role="group" aria-label="Slide 1">
-              <div class="hero-slide-bg" style="background:var(--mint-light);">
-                <span>🍽️</span>
-                <span style="font-size:1rem;font-weight:700;color:#2d7a5f;">Meal Tracking</span>
+              <div class="hero-slide-bg">
+                <span style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent-primary);">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                  Daily Meal Log
+                </span>
+                <span class="num" style="font-size:0.82rem;color:var(--text-secondary);">Today</span>
               </div>
               <div class="hero-slide-caption">
-                <h4>Log Every Bite Instantly</h4>
-                <p>Search 1,200+ foods and add them to your daily log in seconds.</p>
+                <h4>Log by quick add, text, voice, or photo</h4>
+                <p>Group meals across Breakfast, Lunch, Dinner, and Snacks with instant macro totals.</p>
                 <div class="hero-slide-stat">
-                  <span>511 kcal today</span>
-                  <span>38g protein</span>
-                  <span>72% goal</span>
+                  <span>1,640 / 2,100 kcal</span>
+                  <span>128g protein</span>
+                  <span>1,750 ml water</span>
                 </div>
               </div>
             </div>
 
-            <!-- Slide 2: Nutrition Calculator -->
             <div class="hero-slide" role="group" aria-label="Slide 2">
-              <div class="hero-slide-bg" style="background:var(--purple-light);">
-                <span>🧮</span>
-                <span style="font-size:1rem;font-weight:700;color:var(--purple-dark);">Nutrition Calculator</span>
+              <div class="hero-slide-bg">
+                <span style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent-primary);">
+                  <svg class="icon" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="12" y1="18" y2="18"/></svg>
+                  Nutrition Calculator
+                </span>
+                <span class="num" style="font-size:0.82rem;color:var(--text-secondary);">Mifflin-St Jeor</span>
               </div>
               <div class="hero-slide-caption">
-                <h4>Know Your Numbers</h4>
-                <p>Get personalised TDEE, BMI, and macros based on your unique stats.</p>
+                <h4>Know your daily energy and macro targets</h4>
+                <p>Calculate TDEE, BMI, and protein/carb/fat splits and sync them directly to your dashboard.</p>
                 <div class="hero-slide-stat">
                   <span>2,180 kcal TDEE</span>
                   <span>BMI 22.4</span>
+                  <span>164g P · 218g C</span>
                 </div>
               </div>
             </div>
 
-            <!-- Slide 3: Progress Tracker -->
             <div class="hero-slide" role="group" aria-label="Slide 3">
-              <div class="hero-slide-bg" style="background:#fff3e8;">
-                <span>📈</span>
-                <span style="font-size:1rem;font-weight:700;color:#c05a10;">Progress Tracker</span>
+              <div class="hero-slide-bg">
+                <span style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;color:var(--accent-primary);">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                  Progress &amp; Backup
+                </span>
+                <span class="num" style="font-size:0.82rem;color:var(--text-secondary);">7-day view</span>
               </div>
               <div class="hero-slide-caption">
-                <h4>Watch Yourself Improve</h4>
-                <p>Visualise your weight trend and calorie intake over the past week.</p>
+                <h4>Track weight trends and logging consistency</h4>
+                <p>Visualize 7-day calorie averages, weight history, and export your full dataset as JSON anytime.</p>
                 <div class="hero-slide-stat">
-                  <span>7-day streak 🔥</span>
-                  <span>−1.2 kg this month</span>
+                  <span>7-day streak</span>
+                  <span>JSON backup</span>
+                  <span>100% local</span>
                 </div>
               </div>
             </div>
 
-          </div><!-- /slides -->
-
-          <!-- Prev/Next -->
-          <button class="hero-carousel-prev" id="carouselPrev" aria-label="Previous slide">‹</button>
-          <button class="hero-carousel-next" id="carouselNext" aria-label="Next slide">›</button>
-
-          <!-- Dot indicators -->
-          <div class="hero-carousel-dots" role="tablist" aria-label="Carousel navigation">
-            <button class="hero-carousel-dot active" data-slide="0" aria-label="Go to slide 1"></button>
-            <button class="hero-carousel-dot" data-slide="1" aria-label="Go to slide 2"></button>
-            <button class="hero-carousel-dot" data-slide="2" aria-label="Go to slide 3"></button>
           </div>
 
+          <div class="hero-carousel-controls">
+            <div class="hero-carousel-dots" role="tablist" aria-label="Carousel navigation">
+              <button class="hero-carousel-dot active" data-slide="0" aria-label="Go to slide 1"></button>
+              <button class="hero-carousel-dot" data-slide="1" aria-label="Go to slide 2"></button>
+              <button class="hero-carousel-dot" data-slide="2" aria-label="Go to slide 3"></button>
+            </div>
+            <div class="hero-carousel-arrows">
+              <button class="hero-carousel-prev" id="carouselPrev" aria-label="Previous slide">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button class="hero-carousel-next" id="carouselNext" aria-label="Next slide">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ══ FEATURES ════════════════════════════════════════════════ -->
-    <section class="section" id="features">
-      <div class="section-center fade-in">
-        <span class="section-tag">Features</span>
-        <h2 class="section-title">Everything you need to <em>thrive</em></h2>
-        <p class="section-sub">FitFuel brings together all the tools you need to build healthy habits and stay on track with your nutrition goals.</p>
+    <!-- CORE FEATURES -->
+    <section class="section section-surface" id="features">
+      <div class="section-center">
+        <h2 class="section-title">Everything required for daily tracking</h2>
+        <p class="section-sub">Focused tools with zero subscription gates, zero ads, and full offline support.</p>
       </div>
 
-      <div class="feature-list">
-
-        <!-- Feature 1 -->
-        <div class="feature-item fade-in">
-          <div class="feature-visual mint-bg">
-            <div class="feature-visual-inner">
-              <span class="feature-icon-main">🍽️</span>
-              <!-- NEW: Badge (Lab 2) -->
-              <span class="feature-chip">
-                +1,200 foods in database
-                <span class="ff-badge ff-badge-hot">Hot</span>
-              </span>
-            </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
           </div>
-          <div class="feature-text">
-            <span class="feature-number">01 · Track Meals</span>
-            <h3>Log your daily food intake easily</h3>
-            <p>Quickly search and log thousands of foods. Track your breakfast, lunch, dinner, and snacks with a streamlined interface designed to make journaling effortless.</p>
-            <a href="#" class="btn btn-mint btn-sm">Start Tracking</a>
-          </div>
+          <h3>Fast Meal Logging</h3>
+          <p>Search built-in foods, scale servings by grams, oz, or ml, group by meal slot, and switch between dates effortlessly.</p>
         </div>
 
-        <!-- Feature 2 -->
-        <div class="feature-item reverse fade-in">
-          <div class="feature-visual purple-bg">
-            <div class="feature-visual-inner">
-              <span class="feature-icon-main">🧮</span>
-              <!-- NEW: Badge (Lab 2) -->
-              <span class="feature-chip">
-                BMI · Calories · Macros
-                <span class="ff-badge ff-badge-new">New</span>
-              </span>
-            </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
           </div>
-          <div class="feature-text">
-            <span class="feature-number">02 · Nutrition Calculator</span>
-            <h3>Calculate calories, BMI, and macros</h3>
-            <p>Get personalized calorie targets based on your age, weight, height, and activity level. Understand your body composition and plan your macronutrient intake with ease.</p>
-            <a href="calculator.html" class="btn btn-mint btn-sm">Try Calculator</a>
-          </div>
+          <h3>AI Photo &amp; Text Estimation</h3>
+          <p>Connect your free Gemini API key to estimate calories and macros from meal photos or natural descriptions.</p>
         </div>
 
-        <!-- Feature 3 -->
-        <div class="feature-item fade-in">
-          <div class="feature-visual peach-bg">
-            <div class="feature-visual-inner">
-              <span class="feature-icon-main">📈</span>
-              <span class="feature-chip">Weight · Streak · Goals</span>
-            </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
           </div>
-          <div class="feature-text">
-            <span class="feature-number">03 · Track Progress</span>
-            <h3>Monitor your weight and improvements</h3>
-            <p>Visualize your journey over time. Log your weight daily, celebrate milestones, and stay motivated with clear, beautiful progress charts and streak tracking.</p>
-            <!-- NEW: Tooltip on button (Lab 2) -->
-            <div class="ff-tooltip-wrap">
-              <a href="#" class="btn btn-mint btn-sm" id="open-signup-btn2">Sign Up Now</a>
-              <span class="ff-tooltip-bubble">Free — no credit card needed</span>
-            </div>
-          </div>
+          <h3>Macro Breakdown &amp; Hydration</h3>
+          <p>Track protein, carbohydrates, fat, and daily water intake against personalized, persistent targets.</p>
         </div>
 
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          </div>
+          <h3>Weekly Meal Planner</h3>
+          <p>Plan Mon–Sun meals manually or auto-generate a balanced 7-day plan with AI, then log any meal in one click.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </div>
+          <h3>Progress &amp; Trends</h3>
+          <p>Log weight over time, monitor your 7-day calorie averages, and track your daily logging streak.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          </div>
+          <h3>Private &amp; Portable Data</h3>
+          <p>All logs stay in your browser with SHA-256 local account security and one-click JSON export and restore.</p>
+        </div>
       </div>
     </section>
 
-    <!-- ══ CTA ═════════════════════════════════════════════════════ -->
-    <div class="cta-section fade-in" id="contact">
-      <h2>Start your fitness journey today</h2>
-      <p>Join thousands of people who are already tracking smarter and eating better with FitFuel.</p>
-      <div class="cta-actions">
-        <button class="btn btn-white" id="open-getstarted-btn2">Sign Up Free</button>
-        <a href="about.html" class="btn btn-outline-white">Learn About Us</a>
-      </div>
+    <!-- CTA -->
+    <div style="padding: 0 1.5rem;">
+      <section class="cta-section" id="contact">
+        <h2>Start tracking in under a minute</h2>
+        <p>Create a free local account or calculate your daily calorie and macro targets first.</p>
+        <div class="cta-actions">
+          <button class="btn btn-white" id="open-getstarted-btn2">Create Free Account</button>
+          <a href="calculator.html" class="btn btn-outline-white">Open Calculator</a>
+        </div>
+      </section>
     </div>
 
   </main>
 
-  <!-- ══ FOOTER ══════════════════════════════════════════════════ -->
+  <!-- FOOTER -->
   <footer>
     <div class="footer-top">
       <div class="footer-brand">
-        <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel Logo" /></a>
-        <p>A web-based nutrition platform that helps you track meals, understand your body, and reach your health goals — one meal at a time.</p>
-        <div class="footer-email" style="margin-top:1.25rem;">
-          <input type="email" placeholder="your@email.com" />
-          <!-- NEW: Tooltip on Subscribe (Lab 2) -->
-          <div class="ff-tooltip-wrap">
-            <button class="btn-mint-sm">Subscribe</button>
-            <span class="ff-tooltip-bubble">Get weekly nutrition tips!</span>
-          </div>
-        </div>
+        <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel" /></a>
+        <p>A local-first nutrition tracker for daily meals, macros, hydration, and progress monitoring.</p>
       </div>
-
-      <!-- NEW: Footer List Group for Navigation (Lab 2) -->
       <div class="footer-col">
         <h4>Navigation</h4>
         <ul class="footer-link-group">
-          <li><a href="index.html"><span class="flg-icon">›</span> Home</a></li>
-          <li><a href="#features"><span class="flg-icon">›</span> Features</a></li>
-          <li><a href="calculator.html"><span class="flg-icon">›</span> Calculator</a></li>
-          <li><a href="about.html"><span class="flg-icon">›</span> About</a></li>
-          <li><a href="#contact"><span class="flg-icon">›</span> Contact</a></li>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="calculator.html">Calculator</a></li>
+          <li><a href="about.html">About</a></li>
         </ul>
       </div>
-
-      <!-- NEW: Footer List Group for Platform links (Lab 2) -->
       <div class="footer-col">
-        <h4>Platform</h4>
+        <h4>Account</h4>
         <ul class="footer-link-group">
-          <li><a href="#"><span class="flg-icon">›</span> Log In</a></li>
-          <li><a href="#"><span class="flg-icon">›</span> Sign Up Free</a></li>
-          <li><a href="#"><span class="flg-icon">›</span> Privacy Policy</a></li>
-          <li><a href="#"><span class="flg-icon">›</span> Terms of Use</a></li>
+          <li><a href="#">Log In</a></li>
+          <li><a href="#">Sign Up Free</a></li>
+          <li><a href="dashboard.html">Dashboard</a></li>
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 FitFuel. All rights reserved.</span>
-      <span>Made with 💚 for healthier lives</span>
+      <span>© 2026 FitFuel. MIT License.</span>
+      <span>Offline-ready PWA</span>
     </div>
   </footer>
 
   <script src="js/storage.js"></script>
   <script src="auth.js"></script>
   <script>
-    /* ── Navbar & mobile search wiring ────────────────────── */
     function handleSiteSearch(query) {
       const q = (query || '').trim();
       if (!q) return;
@@ -406,37 +320,11 @@
       }
     });
 
-    /* ── Intersection observer for fade-in ────────────────── */
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
-
-    /* ── Show login modal if redirected with ?auth=required ── */
     if (new URLSearchParams(location.search).get('auth') === 'required') {
-      setTimeout(() => Auth.openModal('login-modal'), 300);
+      setTimeout(() => Auth.openModal('login-modal'), 200);
     }
 
-    /* ── Sign-up shortcut from feature section ─────────────── */
-    const signupBtn2 = document.getElementById('open-signup-btn2');
-    if (signupBtn2) signupBtn2.addEventListener('click', e => { e.preventDefault(); Auth.openModal('signup-modal'); });
-
-    /* ════════════════════════════════════════════════════════
-       NEW: PROFILE COMPLETION PROGRESS BAR (Lab 2)
-       Fills based on localStorage session data
-    ════════════════════════════════════════════════════════ */
-    (function updateProfileProgress() {
-      const pct = FitFuelStorage.getProfileProgress();
-      document.getElementById('profile-prog-fill').style.width = pct + '%';
-      document.getElementById('profile-prog-label').innerHTML =
-        pct === 100
-          ? '✅ Profile complete! You\'re all set.'
-          : `Complete your profile to get personalised targets — <strong>${pct}% done</strong>`;
-    })();
-
-    /* ════════════════════════════════════════════════════════
-       NEW: HERO CAROUSEL (Lab 2 — crossfade)
-    ════════════════════════════════════════════════════════ */
+    /* Hero carousel */
     (function initCarousel() {
       const slides = document.querySelectorAll('.hero-slide');
       const dots   = document.querySelectorAll('.hero-carousel-dot');
@@ -451,24 +339,15 @@
         dots[current].classList.add('active');
       }
 
-      function next() { goTo(current + 1); }
-      function prev() { goTo(current - 1); }
+      function resetAuto() { clearInterval(timer); timer = setInterval(() => goTo(current + 1), 5000); }
 
-      function startAuto() { timer = setInterval(next, 4000); }
-      function resetAuto()  { clearInterval(timer); startAuto(); }
-
-      document.getElementById('carouselNext').addEventListener('click', () => { next(); resetAuto(); });
-      document.getElementById('carouselPrev').addEventListener('click', () => { prev(); resetAuto(); });
-      dots.forEach(dot => {
-        dot.addEventListener('click', () => { goTo(parseInt(dot.dataset.slide)); resetAuto(); });
-      });
-
-      startAuto();
+      document.getElementById('carouselNext').addEventListener('click', () => { goTo(current + 1); resetAuto(); });
+      document.getElementById('carouselPrev').addEventListener('click', () => { goTo(current - 1); resetAuto(); });
+      dots.forEach(dot => dot.addEventListener('click', () => { goTo(parseInt(dot.dataset.slide, 10)); resetAuto(); }));
+      resetAuto();
     })();
 
-    /* ════════════════════════════════════════════════════════
-       NEW: GET STARTED MODAL (Lab 2)
-    ════════════════════════════════════════════════════════ */
+    /* Get Started modal */
     function openGetStarted() {
       document.getElementById('getstarted-modal').classList.add('active');
       document.body.style.overflow = 'hidden';
@@ -477,7 +356,6 @@
       document.getElementById('getstarted-modal').classList.remove('active');
       document.body.style.overflow = '';
     }
-
     document.getElementById('open-getstarted-btn').addEventListener('click', openGetStarted);
     document.getElementById('open-getstarted-btn2').addEventListener('click', openGetStarted);
     document.getElementById('getstarted-close').addEventListener('click', closeGetStarted);
@@ -485,12 +363,6 @@
       if (e.target === document.getElementById('getstarted-modal')) closeGetStarted();
     });
 
-    /* Floating label: mark select as has-value when an option is chosen */
-    document.getElementById('gs-goal').addEventListener('change', function() {
-      this.classList.toggle('has-value', this.value !== '');
-    });
-
-    /* Submit → hand off to the auth signup flow */
     document.getElementById('getstarted-form').addEventListener('submit', e => {
       e.preventDefault();
       const name  = document.getElementById('gs-name').value.trim();
@@ -499,13 +371,11 @@
       if (!name || !email || !goal) return;
       localStorage.setItem('fitfuel_goal', goal);
       closeGetStarted();
-      /* Pre-fill signup modal and open it */
       document.getElementById('signup-name').value  = name;
       document.getElementById('signup-email').value = email;
       Auth.openModal('signup-modal');
     });
   </script>
-
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

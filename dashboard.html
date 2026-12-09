@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="favicon.png" />
-  <meta name="theme-color" content="#4a3f5c" />
+  <meta name="theme-color" content="#1b5e43" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="FitFuel" />
@@ -20,7 +20,7 @@
 <body>
 
   <nav class="navbar">
-    <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel Logo" /></a>
+    <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel" /></a>
     <ul class="nav-links">
       <li><a href="index.html">Home</a></li>
       <li><a href="index.html#features">Features</a></li>
@@ -51,11 +51,10 @@
   <div class="page-content">
 
     <!-- SERVING SIZE MODAL -->
-    <div class="serving-overlay" id="serving-overlay">
+    <div class="serving-overlay" id="serving-overlay" role="dialog" aria-modal="true" aria-label="Serving size">
       <div class="serving-box">
-        <button class="serving-close" onclick="closeServingModal()">&times;</button>
+        <button class="serving-close" aria-label="Close" onclick="closeServingModal()">&times;</button>
         <div class="serving-header">
-          <span class="serving-emoji" id="sm-emoji"></span>
           <div>
             <div class="serving-name" id="sm-name"></div>
             <div class="serving-base" id="sm-base"></div>
@@ -71,7 +70,7 @@
         </div>
 
         <div class="serving-amount-row">
-          <label class="serving-amount-label" id="sm-amount-label">Number of servings</label>
+          <label class="serving-amount-label" for="sm-amount" id="sm-amount-label">Number of servings</label>
           <input type="number" class="serving-amount-input" id="sm-amount" value="1" min="0.1" step="0.1"
             oninput="previewServing()" />
         </div>
@@ -79,10 +78,10 @@
         <div class="serving-amount-row">
           <label class="serving-amount-label" for="sm-slot">Meal</label>
           <select id="sm-slot" class="slot-select">
-            <option value="Breakfast">🌅 Breakfast</option>
-            <option value="Lunch">☀️ Lunch</option>
-            <option value="Dinner">🌙 Dinner</option>
-            <option value="Snack">🍎 Snack</option>
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snack">Snack</option>
           </select>
         </div>
 
@@ -91,16 +90,15 @@
           <span class="serving-preview-macros" id="sm-preview-macros">P: —g &nbsp; C: —g &nbsp; F: —g</span>
         </div>
 
-        <button class="btn-add-meal" style="width:100%;margin-top:0.75rem;border-radius:var(--radius-sm);"
-          onclick="logServing()">Add to Log</button>
+        <button class="btn-add-meal" style="width:100%;margin-top:0.85rem;" onclick="logServing()">Add to Log</button>
       </div>
     </div>
 
     <!-- EDIT MEAL MODAL -->
-    <div class="serving-overlay" id="edit-meal-overlay">
+    <div class="serving-overlay" id="edit-meal-overlay" role="dialog" aria-modal="true" aria-label="Edit meal">
       <div class="serving-box">
-        <button class="serving-close" onclick="closeEditModal()">&times;</button>
-        <h3 style="font-family:var(--font-display);font-size:1.25rem;color:var(--dark);margin-bottom:1rem;">Edit Meal</h3>
+        <button class="serving-close" aria-label="Close" onclick="closeEditModal()">&times;</button>
+        <h3 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin-bottom:1rem;">Edit Meal</h3>
         <input type="hidden" id="edit-meal-index" />
         <div class="edit-meal-grid">
           <div class="form-group">
@@ -110,10 +108,10 @@
           <div class="form-group">
             <label for="edit-meal-slot">Meal Slot</label>
             <select id="edit-meal-slot" class="slot-select">
-              <option value="Breakfast">🌅 Breakfast</option>
-              <option value="Lunch">☀️ Lunch</option>
-              <option value="Dinner">🌙 Dinner</option>
-              <option value="Snack">🍎 Snack</option>
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Snack">Snack</option>
             </select>
           </div>
           <div class="edit-meal-macros">
@@ -135,14 +133,13 @@
             </div>
           </div>
         </div>
-        <button class="btn-add-meal" style="width:100%;margin-top:0.75rem;border-radius:var(--radius-sm);"
-          onclick="saveEditedMeal()">Save Changes</button>
+        <button class="btn-add-meal" style="width:100%;margin-top:0.5rem;" onclick="saveEditedMeal()">Save Changes</button>
       </div>
     </div>
 
     <div class="dash-layout">
 
-      <aside class="dash-sidebar">
+      <aside class="dash-sidebar" aria-label="Dashboard navigation">
         <div class="dash-sidebar-user">
           <div class="dash-sidebar-avatar" id="sidebar-avatar"></div>
           <div>
@@ -153,23 +150,29 @@
 
         <ul class="dash-nav">
           <li><a href="#" class="active" data-panel="panel-calories" id="nav-calories">
-              <span class="dash-nav-icon">🍽️</span> Calorie Counter
+              <svg class="icon" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+              Calorie Counter
             </a></li>
           <li><a href="#" data-panel="panel-macros" id="nav-macros">
-              <span class="dash-nav-icon">🥧</span> Nutrition Breakdown
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+              Nutrition Breakdown
             </a></li>
           <li><a href="#" data-panel="panel-planner" id="nav-planner">
-              <span class="dash-nav-icon">📅</span> Meal Planner
+              <svg class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+              Meal Planner
             </a></li>
           <li><a href="#" data-panel="panel-progress" id="nav-progress">
-              <span class="dash-nav-icon">📈</span> Progress Tracker
+              <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              Progress Tracker
             </a></li>
           <li class="dash-nav-divider"></li>
           <li><a href="calculator.html">
-              <span class="dash-nav-icon">🧮</span> Nutrition Calc
+              <svg class="icon" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="8.01" y1="10" y2="10"/><line x1="12" x2="12.01" y1="10" y2="10"/><line x1="16" x2="16.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="14" y2="14"/><line x1="12" x2="12.01" y1="14" y2="14"/><line x1="16" x2="16.01" y1="14" y2="14"/><line x1="8" x2="12" y1="18" y2="18"/><line x1="16" x2="16.01" y1="18" y2="18"/></svg>
+              Nutrition Calc
             </a></li>
           <li><a href="#" onclick="Auth.logout(); location.href='index.html';">
-              <span class="dash-nav-icon">🚪</span> Log Out
+              <svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+              Log Out
             </a></li>
         </ul>
       </aside>
@@ -181,16 +184,20 @@
           <div class="dash-panel-header-row">
             <div>
               <h1 class="dash-panel-title">Calorie Counter</h1>
-              <p class="dash-panel-sub">Log your meals, water, and track your daily calorie intake.</p>
+              <p class="dash-panel-sub">Log meals, track hydration, and hit your daily intake target.</p>
             </div>
-            <!-- DATE SWITCHER -->
+            <!-- Unified Page-Level Date Control Bar -->
             <div class="date-switcher" aria-label="Select date">
-              <button class="date-nav-btn" id="date-prev" title="Previous day" onclick="changeDate(-1)">‹</button>
+              <button class="date-nav-btn" id="date-prev" aria-label="Previous day" onclick="changeDate(-1)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
               <label class="date-picker-label">
                 <span id="date-display-label">Today</span>
-                <input type="date" id="date-picker-input" class="date-picker-hidden" />
+                <input type="date" id="date-picker-input" class="date-picker-hidden" aria-label="Pick date" />
               </label>
-              <button class="date-nav-btn" id="date-next" title="Next day" onclick="changeDate(1)">›</button>
+              <button class="date-nav-btn" id="date-next" aria-label="Next day" onclick="changeDate(1)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
               <button class="date-today-btn" id="date-today-btn" onclick="goToToday()" style="display:none;">Today</button>
             </div>
           </div>
@@ -207,7 +214,7 @@
             <div class="calorie-card">
               <span class="calorie-card-num orange" id="cal-goal-display">2,000</span>
               <span class="calorie-card-lbl">daily goal
-                <br><input type="number" id="cal-goal-input" min="500" max="9999" class="goal-inline-input" placeholder="edit" />
+                <input type="number" id="cal-goal-input" min="500" max="9999" class="goal-inline-input" aria-label="Edit daily calorie goal" />
               </span>
             </div>
           </div>
@@ -226,16 +233,19 @@
           <div class="water-card">
             <div class="water-header">
               <div>
-                <span class="water-title">💧 Hydration</span>
+                <span class="water-title">
+                  <svg class="icon icon-sm" style="color:var(--water-accent);" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                  Hydration
+                </span>
                 <span class="water-sub" id="water-val">0 / 2,000 ml (0 glasses)</span>
               </div>
               <div class="water-controls">
-                <button class="water-btn" onclick="addWater(-250)" title="Remove 250ml">−250ml</button>
-                <button class="water-btn primary" onclick="addWater(250)" title="Add 1 glass (+250ml)">+250ml</button>
-                <button class="water-btn primary" onclick="addWater(500)" title="Add bottle (+500ml)">+500ml</button>
+                <button class="water-btn" onclick="addWater(-250)" aria-label="Remove 250ml">-250ml</button>
+                <button class="water-btn primary" onclick="addWater(250)" aria-label="Add 250ml">+250ml</button>
+                <button class="water-btn primary" onclick="addWater(500)" aria-label="Add 500ml">+500ml</button>
               </div>
             </div>
-            <div class="progress-bar-track" style="height:10px;margin-top:0.65rem;">
+            <div class="progress-bar-track" style="margin-top:0.65rem;">
               <div class="water-bar-fill" id="water-bar" style="width:0%"></div>
             </div>
           </div>
@@ -243,20 +253,22 @@
           <!-- QUICK ADD -->
           <div class="quick-add-wrap">
             <div class="quick-add-header">
-              <span class="quick-add-title">⚡ Quick Add</span>
+              <span class="quick-add-title">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Quick Add
+              </span>
               <input type="search" id="qa-search" class="qa-search-input" placeholder="Search foods..." aria-label="Search Quick Add foods" />
             </div>
-            <div class="quick-add-filters" id="quick-filters" style="margin-bottom:0.85rem;">
+            <div class="quick-add-filters" id="quick-filters">
               <button class="qa-filter active" data-cat="all">All</button>
               <button class="qa-filter" data-cat="breakfast">Breakfast</button>
               <button class="qa-filter" data-cat="protein">Protein</button>
               <button class="qa-filter" data-cat="carbs">Carbs</button>
               <button class="qa-filter" data-cat="snacks">Snacks</button>
               <button class="qa-filter" data-cat="drinks">Drinks</button>
-              <button class="qa-filter" data-cat="custom">⭐ My Foods</button>
+              <button class="qa-filter" data-cat="custom">My Foods</button>
             </div>
             <div class="quick-add-grid" id="quick-add-grid"></div>
-            <p class="qa-hint">Click any food to pick serving size &amp; meal slot. Manually logged meals are saved under ⭐ My Foods automatically.</p>
           </div>
 
           <!-- MANUAL MEAL ENTRY -->
@@ -264,112 +276,126 @@
             <h3>Log a Meal Manually</h3>
             <div class="meal-inputs">
               <div class="meal-name-wrap">
-                <input type="text" id="meal-name" placeholder="Meal / Food name" />
-                <button class="mic-btn" id="mic-btn" title="Log meal by voice" onclick="toggleVoiceInput()">🎤</button>
+                <input type="text" id="meal-name" placeholder="Meal / Food name" aria-label="Meal name" />
+                <button class="mic-btn" id="mic-btn" aria-label="Log meal by voice" title="Log meal by voice" onclick="toggleVoiceInput()">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </button>
               </div>
-              <input type="number" id="meal-cal" placeholder="Calories" min="0" />
-              <input type="number" id="meal-protein" placeholder="Protein (g)" min="0" />
-              <input type="number" id="meal-carbs" placeholder="Carbs (g)" min="0" />
+              <input type="number" id="meal-cal" placeholder="Calories" min="0" aria-label="Calories" />
+              <input type="number" id="meal-protein" placeholder="Protein (g)" min="0" aria-label="Protein in grams" />
+              <input type="number" id="meal-carbs" placeholder="Carbs (g)" min="0" aria-label="Carbs in grams" />
             </div>
             <div class="voice-status" id="voice-status"></div>
             <div class="meal-inputs meal-inputs-bottom">
-              <input type="number" id="meal-fat" placeholder="Fat (g)" min="0" />
-              <select id="meal-slot" class="slot-select">
-                <option value="Breakfast">🌅 Breakfast</option>
-                <option value="Lunch">☀️ Lunch</option>
-                <option value="Dinner">🌙 Dinner</option>
-                <option value="Snack">🍎 Snack</option>
+              <input type="number" id="meal-fat" placeholder="Fat (g)" min="0" aria-label="Fat in grams" />
+              <select id="meal-slot" class="slot-select" aria-label="Meal slot">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+                <option value="Snack">Snack</option>
               </select>
-              <button class="btn-add-meal" onclick="addMeal()">+ Add Meal</button>
+              <button class="btn-add-meal" onclick="addMeal()">Add Meal</button>
             </div>
           </div>
 
           <!-- ══ AI MEAL CHAT & PHOTO LOGGING ═══════════════════ -->
           <div class="ai-meal-section">
             <div class="ai-meal-header">
-              <span class="ai-meal-title">🤖 AI Meal Chat &amp; Photo Log</span>
-              <button class="ai-settings-btn" id="ai-settings-btn" title="Configure AI API Key & Mic" onclick="toggleAiSettings()">⚙️</button>
+              <span class="ai-meal-title">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                AI Meal Chat &amp; Photo Log
+              </span>
+              <button class="ai-settings-btn" id="ai-settings-btn" aria-label="Configure AI API Key and Mic" title="AI Settings" onclick="toggleAiSettings()">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+              </button>
             </div>
             <div class="ai-settings" id="ai-settings" style="display:none;">
-              <label class="ai-settings-label">Enter your <strong>Google Gemini API Key</strong> (free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>)</label>
+              <label class="ai-settings-label" for="ai-api-key">Enter your <strong>Google Gemini API Key</strong> (free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>)</label>
               <div class="ai-settings-row">
                 <input type="password" id="ai-api-key" placeholder="Paste your API key here" />
                 <button class="btn-save-key" onclick="saveAiKey()">Save</button>
               </div>
-              <p class="ai-settings-hint" id="ai-key-status">Stored only in your browser's localStorage — never sent anywhere except Google's Gemini API.</p>
+              <p class="ai-settings-hint" id="ai-key-status">Stored locally in your browser — sent only to Google's Gemini API.</p>
 
-              <hr style="border:none;border-top:1px solid rgba(157,192,188,0.3);margin:0.75rem 0;" />
-              <label class="ai-settings-label"><strong>🎤 Microphone &amp; Voice Diagnostic</strong></label>
-              <div id="ai-mic-status" style="margin-bottom:0.4rem;font-size:0.82rem;">
+              <hr style="border:none;border-top:1px solid var(--border-subtle);margin:0.75rem 0;" />
+              <label class="ai-settings-label" for="ai-mic-select"><strong>Microphone &amp; Voice Diagnostic</strong></label>
+              <div id="ai-mic-status" style="margin-bottom:0.4rem;font-size:0.8rem;">
                 <span id="ai-speech-check">Checking browser support...</span>
               </div>
               <div style="display:flex;gap:0.4rem;align-items:stretch;">
                 <select class="ai-mic-select" id="ai-mic-select" style="flex:1;">
                   <option value="">— Loading... —</option>
                 </select>
-                <button class="btn-save-key" onclick="loadMics()" title="Scan for mics" style="padding:0.4rem 0.6rem;">🔄</button>
+                <button class="btn-muted btn" onclick="loadMics()" aria-label="Rescan microphones">Rescan</button>
               </div>
               <div class="ai-mic-level" id="ai-mic-level">
                 <div class="ai-mic-level-fill" id="ai-mic-level-fill"></div>
               </div>
-              <div class="ai-mic-row" style="margin-top:0.4rem;">
-                <button class="btn-save-key" id="btn-test-mic" onclick="recordAndPlay()">🔴 Record &amp; Play</button>
+              <div class="ai-mic-row" style="margin-top:0.5rem;">
+                <button class="btn-muted btn btn-sm" id="btn-test-mic" onclick="recordAndPlay()">Record &amp; Play</button>
                 <span class="ai-mic-test-status" id="ai-mic-test-status"></span>
               </div>
             </div>
 
             <div class="ai-chat-messages" id="ai-chat-messages">
               <div class="ai-msg ai-msg-bot">
-                <span class="ai-msg-icon">🤖</span>
+                <span class="ai-msg-icon" aria-hidden="true">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/></svg>
+                </span>
                 <div class="ai-msg-bubble">
-                  <p class="ai-md-p">Hi! Tell me what you ate or snap a 📷 <strong>photo of your meal</strong> — I'll estimate the calories &amp; macros for you!</p>
+                  <p class="ai-md-p">Describe what you ate or attach a <strong>meal photo</strong> — I will estimate calories and macros for you.</p>
                 </div>
               </div>
             </div>
 
             <div class="ai-running-total" id="ai-running-total" style="display:none;"></div>
 
-            <!-- Photo preview strip -->
             <div class="ai-photo-preview" id="ai-photo-preview" style="display:none;">
               <img id="ai-photo-thumb" alt="Selected meal photo" />
               <div class="ai-photo-meta">
                 <span id="ai-photo-name">Meal photo attached</span>
-                <button type="button" class="ai-photo-remove" onclick="clearAttachedPhoto()">✕ Remove</button>
+                <button type="button" class="ai-photo-remove" onclick="clearAttachedPhoto()">Remove</button>
               </div>
             </div>
 
             <div class="ai-chat-input-row">
               <input type="file" id="ai-photo-input" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelected(event)" />
-              <button type="button" class="ai-photo-btn" id="btn-ai-photo" title="Snap or upload a meal photo" onclick="document.getElementById('ai-photo-input').click()">📷</button>
-              <input type="text" class="ai-chat-input" id="ai-chat-input" placeholder="Tell me what you ate, or attach a food photo..." />
+              <button type="button" class="ai-photo-btn" id="btn-ai-photo" aria-label="Attach meal photo" title="Snap or upload a meal photo" onclick="document.getElementById('ai-photo-input').click()">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              </button>
+              <input type="text" class="ai-chat-input" id="ai-chat-input" placeholder="Describe what you ate, or attach a food photo..." aria-label="AI meal chat input" />
               <button class="btn-parse-ai" id="btn-ai-send" onclick="sendChatMessage()">Send</button>
             </div>
             <div class="voice-status" id="ai-chat-status"></div>
 
             <div class="ai-chat-actions" id="ai-chat-actions" style="display:none;">
-              <select id="ai-log-slot" class="slot-select">
-                <option value="Breakfast">🌅 Breakfast</option>
-                <option value="Lunch">☀️ Lunch</option>
-                <option value="Dinner">🌙 Dinner</option>
-                <option value="Snack">🍎 Snack</option>
+              <select id="ai-log-slot" class="slot-select" aria-label="Meal slot for AI log">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+                <option value="Snack">Snack</option>
               </select>
-              <button class="btn-add-meal" id="btn-log-chat-meals" onclick="logChatMeals()">+ Log All Meals</button>
-              <button class="btn-add-meal btn-muted" onclick="resetChat()">Clear Chat</button>
+              <button class="btn-add-meal" id="btn-log-chat-meals" onclick="logChatMeals()">Log All Meals</button>
+              <button class="btn-muted btn" onclick="resetChat()">Clear Chat</button>
             </div>
           </div>
 
           <!-- GROUPED MEAL LIST -->
           <div class="meal-list" id="meal-list"></div>
 
-          <p id="meal-empty" style="text-align:center;color:var(--text-muted);padding:2rem 0;font-size:0.95rem;">
-            No meals logged for this day yet. Start by adding one above! 🥗
+          <p id="meal-empty" style="text-align:center;color:var(--text-muted);padding:2rem 0;font-size:0.9rem;">
+            No meals logged for this day yet.
           </p>
         </section>
 
         <!-- ══ PANEL 2: NUTRITION BREAKDOWN ═════════════════════ -->
         <section class="dash-panel" id="panel-macros">
-          <h1 class="dash-panel-title">Nutrition Breakdown</h1>
-          <p class="dash-panel-sub">Visual breakdown of macronutrients for <strong id="macros-date-label">Today</strong>.</p>
+          <div class="dash-panel-header-row">
+            <div>
+              <h1 class="dash-panel-title">Nutrition Breakdown</h1>
+              <p class="dash-panel-sub">Macronutrient balance for <strong id="macros-date-label">Today</strong>.</p>
+            </div>
+          </div>
 
           <div class="macro-breakdown-grid">
             <div class="macro-chart-card">
@@ -383,17 +409,17 @@
               </div>
               <div class="macro-legend">
                 <div class="macro-legend-item">
-                  <span class="macro-legend-dot" style="background:#B2EDC5"></span>
+                  <span class="macro-legend-dot" style="background:#1b5e43"></span>
                   <span class="macro-legend-name">Protein</span>
                   <span class="macro-legend-val" id="legend-p">0g</span>
                 </div>
                 <div class="macro-legend-item">
-                  <span class="macro-legend-dot" style="background:#9DC0BC"></span>
+                  <span class="macro-legend-dot" style="background:#6ba88e"></span>
                   <span class="macro-legend-name">Carbohydrates</span>
                   <span class="macro-legend-val" id="legend-c">0g</span>
                 </div>
                 <div class="macro-legend-item">
-                  <span class="macro-legend-dot" style="background:#7C7287"></span>
+                  <span class="macro-legend-dot" style="background:#a8a29e"></span>
                   <span class="macro-legend-name">Fat</span>
                   <span class="macro-legend-val" id="legend-f">0g</span>
                 </div>
@@ -404,55 +430,51 @@
               <h3>Macro Targets</h3>
               <div class="macro-bar-row">
                 <div class="macro-bar-header">
-                  <span>🟢 Protein</span>
+                  <span>Protein</span>
                   <span id="macro-p-val">0g / 150g</span>
                 </div>
                 <div class="macro-bar-track">
-                  <div class="macro-bar-fill" id="macro-p-bar" style="width:0%;background:#B2EDC5"></div>
+                  <div class="macro-bar-fill" id="macro-p-bar" style="width:0%;background:#1b5e43"></div>
                 </div>
               </div>
               <div class="macro-bar-row">
                 <div class="macro-bar-header">
-                  <span>🔵 Carbs</span>
+                  <span>Carbs</span>
                   <span id="macro-c-val">0g / 250g</span>
                 </div>
                 <div class="macro-bar-track">
-                  <div class="macro-bar-fill" id="macro-c-bar" style="width:0%;background:#9DC0BC"></div>
+                  <div class="macro-bar-fill" id="macro-c-bar" style="width:0%;background:#6ba88e"></div>
                 </div>
               </div>
               <div class="macro-bar-row">
                 <div class="macro-bar-header">
-                  <span>🟣 Fat</span>
+                  <span>Fat</span>
                   <span id="macro-f-val">0g / 65g</span>
                 </div>
                 <div class="macro-bar-track">
-                  <div class="macro-bar-fill" id="macro-f-bar" style="width:0%;background:#7C7287"></div>
+                  <div class="macro-bar-fill" id="macro-f-bar" style="width:0%;background:#a8a29e"></div>
                 </div>
               </div>
 
-              <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--cream);">
-                <p style="font-size:0.85rem;font-weight:600;color:var(--text);margin-bottom:0.75rem;">Daily Macro Targets (g) — saved automatically</p>
+              <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">
+                <p style="font-size:0.82rem;font-weight:600;color:var(--text-primary);margin-bottom:0.65rem;">Daily Targets (g)</p>
                 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;">
                   <div>
-                    <label for="target-p" style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Protein</label>
+                    <label for="target-p" style="font-size:0.75rem;color:var(--text-secondary);font-weight:600;">Protein</label>
                     <input type="number" id="target-p" value="150" min="0" class="macro-target-input" oninput="onMacroTargetChange()" />
                   </div>
                   <div>
-                    <label for="target-c" style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Carbs</label>
+                    <label for="target-c" style="font-size:0.75rem;color:var(--text-secondary);font-weight:600;">Carbs</label>
                     <input type="number" id="target-c" value="250" min="0" class="macro-target-input" oninput="onMacroTargetChange()" />
                   </div>
                   <div>
-                    <label for="target-f" style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Fat</label>
+                    <label for="target-f" style="font-size:0.75rem;color:var(--text-secondary);font-weight:600;">Fat</label>
                     <input type="number" id="target-f" value="65" min="0" class="macro-target-input" oninput="onMacroTargetChange()" />
                   </div>
                 </div>
               </div>
             </div>
           </div>
-
-          <p style="font-size:0.82rem;color:var(--text-muted);text-align:center;">
-            * Tip: Use the <a href="calculator.html" style="color:var(--purple-dark);font-weight:600;">Nutrition Calculator</a> to auto-calculate and apply your calorie &amp; macro targets.
-          </p>
         </section>
 
         <!-- ══ PANEL 3: WEEKLY MEAL PLANNER ═════════════════════ -->
@@ -460,12 +482,12 @@
           <div class="dash-panel-header-row">
             <div>
               <h1 class="dash-panel-title">Weekly Meal Planner</h1>
-              <p class="dash-panel-sub">Plan your meals for the week. Click <strong>+</strong> on any meal to log it directly.</p>
+              <p class="dash-panel-sub">Plan meals across the week and log any slot in one click.</p>
             </div>
             <div class="planner-toolbar">
-              <input type="text" id="ai-planner-pref" class="qa-search-input" placeholder="Optional pref (e.g. high protein, vegetarian)" />
-              <button class="btn-add-meal" id="btn-ai-planner" onclick="generateAiMealPlan()">✨ AI Generate Week</button>
-              <button class="btn-add-meal btn-muted" onclick="clearMealPlan()">Clear</button>
+              <input type="text" id="ai-planner-pref" class="qa-search-input" placeholder="Dietary preference (optional)" aria-label="Dietary preference" />
+              <button class="btn-add-meal" id="btn-ai-planner" onclick="generateAiMealPlan()">AI Generate Week</button>
+              <button class="btn-muted btn" onclick="clearMealPlan()">Clear</button>
             </div>
           </div>
           <div class="voice-status" id="planner-status" style="margin-bottom:0.75rem;"></div>
@@ -474,8 +496,12 @@
 
         <!-- ══ PANEL 4: PROGRESS TRACKER & BACKUP ═══════════════ -->
         <section class="dash-panel" id="panel-progress">
-          <h1 class="dash-panel-title">Progress Tracker</h1>
-          <p class="dash-panel-sub">Log your weight, monitor your streak, and back up your data.</p>
+          <div class="dash-panel-header-row">
+            <div>
+              <h1 class="dash-panel-title">Progress Tracker</h1>
+              <p class="dash-panel-sub">Monitor weight trends, logging consistency, and manage backups.</p>
+            </div>
+          </div>
 
           <div class="progress-cards">
             <div class="progress-stat-card">
@@ -485,13 +511,13 @@
             </div>
             <div class="progress-stat-card">
               <div class="progress-stat-label">Logging Streak</div>
-              <div class="progress-stat-val" id="prog-streak">0 🔥</div>
+              <div class="progress-stat-val" id="prog-streak">0 days</div>
               <div class="progress-stat-note">consecutive days</div>
             </div>
             <div class="progress-stat-card">
               <div class="progress-stat-label">Avg. Daily Calories</div>
               <div class="progress-stat-val" id="prog-avg-cal">—</div>
-              <div class="progress-stat-note">over last 7 days</div>
+              <div class="progress-stat-note">logged days (last 7d)</div>
             </div>
           </div>
 
@@ -516,13 +542,16 @@
           <!-- DATA BACKUP & RESTORE -->
           <div class="backup-card">
             <div>
-              <h3>💾 Data Backup &amp; Restore</h3>
-              <p>Your data lives privately in this browser. Export a JSON backup to save or move your logs to another device.</p>
+              <h3>
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                Data Backup &amp; Restore
+              </h3>
+              <p>Your data is stored locally in this browser. Export a JSON backup to archive or transfer devices.</p>
             </div>
             <div class="backup-actions">
-              <button class="btn-add-meal" onclick="exportBackup()">⬇ Export JSON</button>
-              <label class="btn-add-meal btn-muted" style="cursor:pointer;">
-                ⬆ Import JSON
+              <button class="btn-add-meal" onclick="exportBackup()">Export JSON</button>
+              <label class="btn-muted btn" style="cursor:pointer;">
+                Import JSON
                 <input type="file" id="import-backup-input" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
               </label>
             </div>
@@ -534,7 +563,6 @@
     </div>
   </div>
 
-  <!-- Toast notification -->
   <div class="ff-toast" id="ff-toast" role="status" aria-live="polite"></div>
 
   <script src="js/storage.js"></script>

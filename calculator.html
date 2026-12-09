@@ -8,22 +8,20 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="favicon.png" />
-  <meta name="theme-color" content="#4a3f5c" />
+  <meta name="theme-color" content="#1b5e43" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="FitFuel" />
 </head>
 <body>
 
-  <!-- NAVBAR -->
   <nav class="navbar">
-    <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel Logo" /></a>
+    <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel" /></a>
     <ul class="nav-links">
       <li><a href="index.html">Home</a></li>
       <li><a href="index.html#features">Features</a></li>
       <li><a href="calculator.html">Calculator</a></li>
       <li><a href="about.html">About</a></li>
-      <li><a href="index.html#contact">Contact</a></li>
     </ul>
     <div class="nav-actions">
       <a href="#" class="btn btn-ghost">Log In</a>
@@ -34,7 +32,6 @@
     </button>
   </nav>
 
-  <!-- Mobile menu -->
   <div class="mobile-menu" id="mobile-menu">
     <div class="mobile-menu-inner">
       <ul class="mobile-links">
@@ -42,7 +39,6 @@
         <li><a href="index.html#features">Features</a></li>
         <li><a href="calculator.html">Calculator</a></li>
         <li><a href="about.html">About</a></li>
-        <li><a href="index.html#contact">Contact</a></li>
       </ul>
       <div class="mobile-actions">
         <a href="#" class="btn btn-ghost" id="mobile-login-btn">Log In</a>
@@ -51,88 +47,69 @@
     </div>
   </div>
 
-  <!-- NEW: PROFILE COMPLETION PROGRESS BAR (Lab 2) -->
-  <div class="profile-progress-strip">
-    <div class="profile-progress-bar-track">
-      <div class="profile-progress-bar-fill" style="width:50%"></div>
-    </div>
-    <p class="profile-progress-strip-label">
-      🧮 You're using the calculator — <strong>50% of your profile is set up</strong>. <a href="index.html" style="color:var(--purple-dark);font-weight:600;text-decoration:none;">Sign up to save results →</a>
-    </p>
-  </div>
-
   <main class="page-content">
 
-    <!-- PAGE HERO -->
-    <section class="page-hero fade-in">
-      <span class="section-tag">Free Tool</span>
+    <section class="page-hero">
       <h1>Nutrition Calculator</h1>
-      <p>Enter your details to get personalized calorie targets, BMI, and macronutrient recommendations.</p>
+      <p>Estimate your daily calorie target (TDEE), BMI, and macronutrient split using the Mifflin-St Jeor equation.</p>
     </section>
 
-    <!-- CALCULATOR -->
     <section class="calc-section">
 
-      <!-- FORM -->
-      <div class="calc-form-card fade-in">
+      <div class="calc-form-card">
         <h2>Your Details</h2>
 
         <div class="form-group">
           <label for="age">Age</label>
           <input type="number" id="age" placeholder="e.g. 25" min="10" max="100" />
-          <span class="error-msg" id="age-err">Please enter a valid age (10–100).</span>
+          <span class="error-msg" id="age-err">Enter a valid age (10–100).</span>
         </div>
 
         <div class="form-group">
           <label for="gender">Gender</label>
           <select id="gender">
-            <option value="">— Select —</option>
+            <option value="">Select</option>
             <option value="male">Male</option>
             <option value="female">Female</option>
           </select>
-          <span class="error-msg" id="gender-err">Please select a gender.</span>
+          <span class="error-msg" id="gender-err">Select a gender.</span>
         </div>
 
         <div class="form-group">
           <label for="weight">Weight (kg)</label>
           <input type="number" id="weight" placeholder="e.g. 70" min="20" max="300" step="0.1" />
-          <span class="error-msg" id="weight-err">Please enter a valid weight (20–300 kg).</span>
+          <span class="error-msg" id="weight-err">Enter a valid weight (20–300 kg).</span>
         </div>
 
         <div class="form-group">
           <label for="height">Height (cm)</label>
           <input type="number" id="height" placeholder="e.g. 170" min="100" max="250" />
-          <span class="error-msg" id="height-err">Please enter a valid height (100–250 cm).</span>
+          <span class="error-msg" id="height-err">Enter a valid height (100–250 cm).</span>
         </div>
 
         <div class="form-group">
           <label for="activity">Activity Level</label>
           <select id="activity">
-            <option value="">— Select —</option>
+            <option value="">Select</option>
             <option value="1.2">Sedentary (little or no exercise)</option>
             <option value="1.375">Light (1–3 days/week)</option>
             <option value="1.55">Moderate (3–5 days/week)</option>
             <option value="1.725">Active (6–7 days/week)</option>
             <option value="1.9">Very Active (hard daily exercise)</option>
           </select>
-          <span class="error-msg" id="activity-err">Please select an activity level.</span>
+          <span class="error-msg" id="activity-err">Select an activity level.</span>
         </div>
 
-        <!-- NEW: Tooltip on Calculate button (Lab 2) -->
-        <div class="ff-tooltip-wrap" style="width:100%;margin-top:0.5rem;">
-          <button class="btn-calc" onclick="calculate()">Calculate My Nutrition</button>
-          <span class="ff-tooltip-bubble">Uses the Mifflin-St Jeor equation</span>
-        </div>
+        <button class="btn-calc" style="width:100%;min-height:44px;" onclick="calculate()">Calculate Nutrition</button>
       </div>
 
-      <!-- RESULTS AREA -->
-      <div id="placeholder" class="results-placeholder fade-in">
-        <div class="big-icon">🥦</div>
-        <p>Fill in your details and hit <strong>Calculate</strong> to see your personalized nutrition targets.</p>
+      <div id="placeholder" class="results-placeholder">
+        <svg class="icon icon-lg" style="color:var(--accent-primary);" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="8" x2="12" y1="18" y2="18"/></svg>
+        <p style="max-width:34ch;">Fill in your details and calculate to view your personalized calorie and macro targets.</p>
       </div>
 
       <div class="results-card" id="results">
-        <h2>Your Results</h2>
+        <h2>Your Targets</h2>
 
         <div class="result-metric">
           <div class="metric-label">Daily Calorie Needs</div>
@@ -146,8 +123,8 @@
           <div class="metric-note" id="res-bmi-cat">Body Mass Index</div>
         </div>
 
-        <div style="margin-top:1.25rem;">
-          <div class="metric-label" style="margin-bottom:0.6rem;">Macronutrients (per day)</div>
+        <div style="margin-top:1rem;">
+          <div class="metric-label" style="margin-bottom:0.5rem;">Daily Macronutrients (30% P / 40% C / 30% F)</div>
           <div class="macros-grid">
             <div class="macro-pill">
               <span class="macro-g" id="macro-p">—</span>
@@ -164,87 +141,65 @@
           </div>
         </div>
 
-        <p style="font-size:0.78rem;color:var(--text-muted);margin-top:1.25rem;line-height:1.6;">
-          * Estimates are based on the Mifflin-St Jeor equation. Macros assume 30% protein, 40% carbs, 30% fat. Consult a healthcare professional for personalized advice.
-        </p>
-
-        <button class="btn-calc" id="btn-apply-dashboard" onclick="applyToDashboard()" style="margin-top:1rem;">
-          ✅ Apply Targets to Dashboard
+        <button class="btn-calc" id="btn-apply-dashboard" onclick="applyToDashboard()" style="width:100%;min-height:44px;margin-top:1.1rem;">
+          Apply Targets to Dashboard
         </button>
-
-        <button class="btn-calc" onclick="resetForm()" style="background:var(--mint);color:var(--purple-dark);margin-top:0.6rem;">
-          Calculate Again
+        <button class="btn btn-outline" onclick="resetForm()" style="width:100%;margin-top:0.5rem;">
+          Reset
         </button>
       </div>
 
     </section>
 
-    <!-- INFO CARDS — NEW: Badges (Lab 2) -->
-    <section class="section" style="background:white;">
-      <div class="section-center fade-in">
-        <span class="section-tag">How It Works</span>
-        <h2 class="section-title">What do these <em>numbers mean?</em></h2>
+    <section class="section section-surface">
+      <div class="section-center">
+        <h2 class="section-title">What these numbers mean</h2>
       </div>
-      <div class="about-grid fade-in" style="max-width:860px;margin:0 auto;">
+      <div class="about-grid" style="max-width:960px;">
         <div class="about-card">
-          <span class="about-card-icon">🔥</span>
-          <h3>TDEE <span class="ff-badge ff-badge-new">Key Metric</span></h3>
-          <p>Your Total Daily Energy Expenditure — the number of calories your body burns each day based on your stats and activity level.</p>
+          <h3>TDEE</h3>
+          <p>Total Daily Energy Expenditure is the estimated number of calories your body burns each day based on your basal metabolic rate and activity level.</p>
         </div>
         <div class="about-card">
-          <span class="about-card-icon">⚖️</span>
           <h3>BMI</h3>
-          <p>Body Mass Index is a simple ratio of weight to height. Under 18.5 = underweight, 18.5–24.9 = normal, 25–29.9 = overweight, 30+ = obese.</p>
+          <p>Body Mass Index is a height-to-weight ratio. Under 18.5 = underweight, 18.5–24.9 = normal, 25–29.9 = overweight, 30+ = obese.</p>
         </div>
         <div class="about-card">
-          <span class="about-card-icon">🧪</span>
-          <h3>Macros <span class="ff-badge ff-badge-hot">Essential</span></h3>
-          <p>Macronutrients — protein, carbohydrates, and fat — are the three main energy sources. Balancing them is key to body composition goals.</p>
+          <h3>Macronutrients</h3>
+          <p>Protein (4 kcal/g), carbohydrates (4 kcal/g), and fat (9 kcal/g) provide your daily energy. You can fine-tune exact gram targets inside the dashboard.</p>
         </div>
       </div>
     </section>
-
-    <div class="cta-section fade-in" style="margin-bottom:5rem;">
-      <h2>Ready to start tracking?</h2>
-      <p>Create a free account and log your meals, track your progress, and hit your goals.</p>
-      <div class="cta-actions">
-        <a href="index.html" class="btn btn-white">Sign Up Free</a>
-        <a href="index.html" class="btn btn-outline-white">Go Back Home</a>
-      </div>
-    </div>
 
   </main>
 
-  <!-- FOOTER -->
   <footer>
     <div class="footer-top">
       <div class="footer-brand">
-        <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel Logo" /></a>
-        <p>A web-based nutrition platform that helps you track meals, understand your body, and reach your health goals — one meal at a time.</p>
+        <a href="index.html" class="nav-logo"><img src="logo.png" alt="FitFuel" /></a>
+        <p>A local-first nutrition tracker for daily meals, macros, hydration, and progress monitoring.</p>
       </div>
-
-      <!-- NEW: Footer List Groups (Lab 2) -->
       <div class="footer-col">
         <h4>Navigation</h4>
         <ul class="footer-link-group">
-          <li><a href="index.html"><span class="flg-icon">›</span> Home</a></li>
-          <li><a href="index.html#features"><span class="flg-icon">›</span> Features</a></li>
-          <li><a href="calculator.html"><span class="flg-icon">›</span> Calculator</a></li>
-          <li><a href="about.html"><span class="flg-icon">›</span> About</a></li>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="calculator.html">Calculator</a></li>
+          <li><a href="about.html">About</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Platform</h4>
+        <h4>Account</h4>
         <ul class="footer-link-group">
-          <li><a href="#"><span class="flg-icon">›</span> Log In</a></li>
-          <li><a href="#"><span class="flg-icon">›</span> Sign Up Free</a></li>
-          <li><a href="#"><span class="flg-icon">›</span> Privacy Policy</a></li>
+          <li><a href="#">Log In</a></li>
+          <li><a href="#">Sign Up Free</a></li>
+          <li><a href="dashboard.html">Dashboard</a></li>
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 FitFuel. All rights reserved.</span>
-      <span>Made with 💚 for healthier lives</span>
+      <span>© 2026 FitFuel. MIT License.</span>
+      <span>Offline-ready PWA</span>
     </div>
   </footer>
 
@@ -252,19 +207,6 @@
   <script src="auth.js"></script>
   <script>
     let lastCalculated = null;
-
-    // Update profile strip dynamically
-    (function syncCalcStrip() {
-      const pct = FitFuelStorage.getProfileProgress();
-      const fill = document.querySelector('.profile-progress-bar-fill');
-      const lbl  = document.querySelector('.profile-progress-strip-label');
-      if (fill) fill.style.width = Math.max(pct, 25) + '%';
-      if (lbl && Auth.getUser()) {
-        lbl.innerHTML = pct === 100
-          ? '✅ Profile complete! Calculate below to update your dashboard targets.'
-          : `🧮 Calculate below and click <strong>Apply Targets to Dashboard</strong> — <strong>${pct}% profile done</strong>`;
-      }
-    })();
 
     function showError(id, show) {
       document.getElementById(id).style.display = show ? 'block' : 'none';
@@ -312,33 +254,24 @@
       const height   = parseFloat(document.getElementById('height').value);
       const activity = parseFloat(document.getElementById('activity').value);
 
-      // Mifflin-St Jeor BMR
-      let bmr;
-      if (gender === 'male') {
-        bmr = 10 * weight + 6.25 * height - 5 * age + 5;
-      } else {
-        bmr = 10 * weight + 6.25 * height - 5 * age - 161;
-      }
+      const bmr = gender === 'male'
+        ? 10 * weight + 6.25 * height - 5 * age + 5
+        : 10 * weight + 6.25 * height - 5 * age - 161;
 
-      const tdee = Math.round(bmr * activity);
-
-      // BMI
-      const heightM = height / 100;
-      const bmi     = (weight / (heightM * heightM)).toFixed(1);
-      const bmiCat  = getBMICategory(parseFloat(bmi));
-
-      // Macros: 30% protein · 40% carbs · 30% fat
+      const tdee     = Math.round(bmr * activity);
+      const heightM  = height / 100;
+      const bmi      = (weight / (heightM * heightM)).toFixed(1);
+      const bmiCat   = getBMICategory(parseFloat(bmi));
       const proteinG = Math.round((tdee * 0.30) / 4);
       const carbG    = Math.round((tdee * 0.40) / 4);
       const fatG     = Math.round((tdee * 0.30) / 9);
 
-      document.getElementById('res-calories').textContent  = tdee.toLocaleString() + ' kcal';
-      document.getElementById('res-cal-note').textContent  = 'Total daily energy expenditure (TDEE)';
-      document.getElementById('res-bmi').textContent       = bmi;
-      document.getElementById('res-bmi-cat').textContent   = 'BMI Category: ' + bmiCat;
-      document.getElementById('macro-p').textContent       = proteinG;
-      document.getElementById('macro-c').textContent       = carbG;
-      document.getElementById('macro-f').textContent       = fatG;
+      document.getElementById('res-calories').textContent = tdee.toLocaleString() + ' kcal';
+      document.getElementById('res-bmi').textContent      = bmi;
+      document.getElementById('res-bmi-cat').textContent  = 'Category: ' + bmiCat;
+      document.getElementById('macro-p').textContent      = proteinG;
+      document.getElementById('macro-c').textContent      = carbG;
+      document.getElementById('macro-f').textContent      = fatG;
 
       lastCalculated = { calGoal: tdee, protein: proteinG, carbs: carbG, fat: fatG, weight };
 
@@ -361,16 +294,11 @@
     function resetForm() {
       document.getElementById('results').classList.remove('visible');
       document.getElementById('placeholder').style.display = 'flex';
-      ['age', 'gender', 'weight', 'height', 'activity'].forEach(id =>
-        document.getElementById(id).value = '');
+      ['age', 'gender', 'weight', 'height', 'activity'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
     }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
   </script>
-
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

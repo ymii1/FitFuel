@@ -6,8 +6,8 @@
 ─────────────────────────────────────────────────────────── */
 
 const FitFuelCloud = (() => {
-  const SUPABASE_URL      = 'YOUR_SUPABASE_URL';      // e.g. https://xxxx.supabase.co
-  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'; // your public anon/publishable key
+  const SUPABASE_URL      = 'https://kjepsrjakjfdoeafeuit.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_INwgIQU9nVR4H9W7nQbtWg_vJDDVI_-';
 
   const isConfigured = () =>
     Boolean(

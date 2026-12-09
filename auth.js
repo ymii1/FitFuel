@@ -228,7 +228,7 @@ const Auth = (() => {
             </div>
             <button type="submit" class="btn-auth">Log In</button>
           </form>
-          <p class="auth-privacy-note">${ICON_LOCK} Stored only on this device. No one else can access your data, not even the developer.</p>
+          <p class="auth-privacy-note">${ICON_LOCK} Protected by Supabase Row Level Security. Only your signed-in account can read or write your logs.</p>
           <p class="auth-switch">No account? <a href="#" id="switch-to-signup">Sign up free</a></p>
         </div>
       </div>
@@ -254,7 +254,7 @@ const Auth = (() => {
             </div>
             <button type="submit" class="btn-auth">Create Account</button>
           </form>
-          <p class="auth-privacy-note">${ICON_LOCK} Your account and logs stay strictly on your device. No server, no tracking, and inaccessible to anyone else, including the developer.</p>
+          <p class="auth-privacy-note">${ICON_LOCK} Synced privately to your account with Row Level Security. Only you can access your meals and progress.</p>
           <p class="auth-switch">Already have an account? <a href="#" id="switch-to-login">Log in</a></p>
         </div>
       </div>

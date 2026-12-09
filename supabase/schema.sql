@@ -44,5 +44,3 @@ create policy "Users can delete own data"
   on public.user_kv for delete
   to authenticated
   using ( (select auth.uid()) = user_id );
-
-create index if not exists idx_user_kv_user_id on public.user_kv (user_id);

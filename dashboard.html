@@ -208,6 +208,10 @@
               <svg class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
               Meal Planner
             </a></li>
+          <li><a href="#" data-panel="panel-calendar" id="nav-calendar">
+              <svg class="icon" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>
+              Log Calendar
+            </a></li>
           <li><a href="#" data-panel="panel-progress" id="nav-progress">
               <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
               Progress Tracker
@@ -561,6 +565,49 @@
           </div>
           <div class="voice-status" id="planner-status" style="margin-bottom:0.75rem;"></div>
           <div class="planner-grid" id="planner-grid"></div>
+        </section>
+
+        <!-- ══ PANEL 3B: MONTHLY LOG CALENDAR ═══════════════════ -->
+        <section class="dash-panel" id="panel-calendar">
+          <div class="dash-panel-header-row">
+            <div>
+              <h1 class="dash-panel-title">Log Calendar</h1>
+              <p class="dash-panel-sub">See your logged days across the month and click any date to review or edit.</p>
+            </div>
+            <div class="date-switcher" aria-label="Select month">
+              <button class="date-nav-btn" aria-label="Previous month" onclick="changeCalMonth(-1)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <span class="cal-month-label" id="cal-month-label">Month Year</span>
+              <button class="date-nav-btn" aria-label="Next month" onclick="changeCalMonth(1)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+              <button class="date-today-btn" onclick="goToCalToday()">Today</button>
+            </div>
+          </div>
+
+          <div class="calendar-card">
+            <div class="calendar-weekdays">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+            <div class="calendar-legend">
+              <span><i class="cal-dot logged"></i> Logged</span>
+              <span><i class="cal-dot goal"></i> On target</span>
+              <span><i class="cal-dot over"></i> Over goal</span>
+            </div>
+          </div>
+
+          <div class="calendar-day-detail" id="calendar-day-detail">
+            <div class="calendar-detail-header">
+              <div>
+                <h3 id="cal-detail-date">Today</h3>
+                <p id="cal-detail-summary" class="cal-detail-meta">Select a day to view logged meals.</p>
+              </div>
+              <button type="button" class="btn-add-meal btn-sm" id="btn-open-cal-day" onclick="openSelectedCalendarDay()">Open in Calorie Counter</button>
+            </div>
+            <div id="cal-detail-meals" class="cal-detail-meals"></div>
+          </div>
         </section>
 
         <!-- ══ PANEL 4: PROGRESS TRACKER & BACKUP ═══════════════ -->

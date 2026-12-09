@@ -73,6 +73,7 @@ function switchPanel(panelId) {
   if (panel) panel.classList.add('active');
   if (panelId === 'panel-macros') drawDonut();
   if (panelId === 'panel-progress') drawCharts();
+  if (panelId === 'panel-calendar') renderCalendar();
 }
 
 document.querySelectorAll('.dash-nav a[data-panel]').forEach(link => {
@@ -1577,4 +1578,133 @@ function downloadWeeklySummaryCard() {
   a.href = canvas.toDataURL('image/png');
   a.click();
   showToast('Weekly summary PNG downloaded.');
+}
+
+/* ════════════════════════════════════════════════════════════
+   MONTHLY LOG CALENDAR
+════════════════════════════════════════════════════════════ */
+let calViewYear  = new Date().getFullYear();
+let calViewMonth = new Date().getMonth(); // 0-indexed
+let calSelectedDate = FitFuelStorage.getLocalDateKey();
+
+function changeCalMonth(delta) {
+  calViewMonth += delta;
+  if (calViewMonth < 0)  { calViewMonth = 11; calViewYear--; }
+  if (calViewMonth > 11) { calViewMonth = 0;  calViewYear++; }
+  renderCalendar();
+}
+
+function goToCalToday() {
+  const now = new Date();
+  calViewYear     = now.getFullYear();
+  calViewMonth    = now.getMonth();
+  calSelectedDate = FitFuelStorage.getLocalDateKey(now);
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const grid  = document.getElementById('calendar-grid');
+  const label = document.getElementById('cal-month-label');
+  if (!grid || !label) return;
+
+  const firstOfMonth = new Date(calViewYear, calViewMonth, 1);
+  label.textContent = firstOfMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const startDow    = (firstOfMonth.getDay() + 6) % 7; // 0 = Mon
+  const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+  const todayKey    = FitFuelStorage.getLocalDateKey();
+
+  grid.innerHTML = '';
+
+  // Leading empty cells
+  for (let i = 0; i < startDow; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-cell empty';
+    grid.appendChild(empty);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const dayMeals = load(`meals_${key}`, []);
+    const dayCal   = Math.round(dayMeals.reduce((s, m) => s + (m.cal || 0), 0));
+    const hasLog   = dayMeals.length > 0;
+
+    let statusClass = '';
+    if (hasLog) {
+      if (dayCal > calGoal * 1.1) statusClass = 'over';
+      else if (dayCal >= calGoal * 0.75) statusClass = 'goal';
+      else statusClass = 'logged';
+    }
+
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cal-cell'
+      + (key === todayKey ? ' is-today' : '')
+      + (key === calSelectedDate ? ' is-selected' : '')
+      + (statusClass ? ' has-' + statusClass : '');
+    cell.setAttribute('aria-label', `${key}${hasLog ? `, ${dayCal} kcal` : ', no logs'}`);
+
+    cell.innerHTML = `
+      <span class="cal-day-num">${day}</span>
+      ${hasLog ? `<span class="cal-day-kcal">${dayCal}</span><i class="cal-dot ${statusClass}"></i>` : '<span class="cal-day-kcal empty-kcal"></span>'}
+    `;
+    cell.addEventListener('click', () => {
+      calSelectedDate = key;
+      renderCalendar();
+    });
+    grid.appendChild(cell);
+  }
+
+  renderCalendarDayDetail();
+}
+
+function renderCalendarDayDetail() {
+  const dateEl    = document.getElementById('cal-detail-date');
+  const summaryEl = document.getElementById('cal-detail-summary');
+  const listEl    = document.getElementById('cal-detail-meals');
+  if (!dateEl || !summaryEl || !listEl) return;
+
+  const dt       = FitFuelStorage.parseDateKey(calSelectedDate);
+  const fullDate = dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const dayMeals = load(`meals_${calSelectedDate}`, []);
+  const dayWater = load(`water_${calSelectedDate}`, 0);
+  const weightEntry = weightLog.find(w => w.date === calSelectedDate);
+
+  dateEl.textContent = fullDate;
+
+  if (dayMeals.length === 0 && dayWater === 0 && !weightEntry) {
+    summaryEl.textContent = 'No meals or water logged for this date.';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const totCal = Math.round(dayMeals.reduce((s, m) => s + (m.cal || 0), 0));
+  const totP   = Math.round(dayMeals.reduce((s, m) => s + (m.protein || 0), 0));
+  const totC   = Math.round(dayMeals.reduce((s, m) => s + (m.carbs || 0), 0));
+  const totF   = Math.round(dayMeals.reduce((s, m) => s + (m.fat || 0), 0));
+
+  const parts = [`${totCal.toLocaleString()} / ${calGoal.toLocaleString()} kcal`, `P ${totP}g`, `C ${totC}g`, `F ${totF}g`];
+  if (dayWater > 0) parts.push(`Water ${dayWater.toLocaleString()} ml`);
+  if (weightEntry)  parts.push(`Weight ${weightEntry.kg} kg`);
+  summaryEl.textContent = parts.join('  |  ');
+
+  if (dayMeals.length === 0) {
+    listEl.innerHTML = '';
+    return;
+  }
+
+  listEl.innerHTML = dayMeals.map(m => `
+    <div class="meal-entry">
+      <div>
+        <div class="meal-entry-name">${FitFuelStorage.escapeHtml(m.name)}</div>
+        <div class="meal-entry-macros">${FitFuelStorage.escapeHtml(m.slot || 'Meal')}  |  P: ${m.protein || 0}g  C: ${m.carbs || 0}g  F: ${m.fat || 0}g</div>
+      </div>
+      <span class="meal-entry-cal">${Math.round(m.cal || 0).toLocaleString()} kcal</span>
+    </div>
+  `).join('');
+}
+
+function openSelectedCalendarDay() {
+  setActiveDate(calSelectedDate);
+  switchPanel('panel-calories');
 }

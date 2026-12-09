@@ -177,6 +177,15 @@ async function sendChatMessage() {
   statusEl.textContent = photo ? 'Analyzing food photo...' : 'Estimating nutrition...';
   statusEl.className = 'voice-status listening';
 
+  // Insert inline typing/analyzing indicator bubble
+  const chatBox = document.getElementById('ai-chat-messages');
+  const typingEl = document.createElement('div');
+  typingEl.className = 'ai-msg ai-msg-bot';
+  typingEl.id = 'ai-typing-indicator';
+  typingEl.innerHTML = `<span class="ai-msg-icon" aria-hidden="true">${BOT_ICON_SVG}</span><div class="ai-msg-bubble"><span class="ai-typing-dots" aria-label="Thinking"><span></span><span></span><span></span></span></div>`;
+  chatBox.appendChild(typingEl);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
   const userParts = [];
   if (photo) {
     userParts.push({ inlineData: { mimeType: photo.mimeType, data: photo.base64 } });
@@ -231,6 +240,8 @@ Always use integers for cal, protein, carbs, and fat. Never wrap the [FOODS] blo
       reply = reply.replace(/\[FOODS\][\s\S]*?\[\/FOODS\]/, '').trim();
     }
 
+    const typing = document.getElementById('ai-typing-indicator');
+    if (typing) typing.remove();
     chatHistory.push({ role: 'model', parts: [{ text: reply || 'Got it!' }] });
     addBotMessage(reply || 'Done! Review the detected foods below and click **+ Log All Meals**.');
     statusEl.textContent = '';
@@ -240,6 +251,8 @@ Always use integers for cal, protein, carbs, and fat. Never wrap the [FOODS] blo
     statusEl.textContent = 'Error: ' + err.message;
     statusEl.className = 'voice-status error';
   } finally {
+    const typing = document.getElementById('ai-typing-indicator');
+    if (typing) typing.remove();
     sendBtn.disabled = false;
     sendBtn.textContent = 'Send';
     input.focus();
@@ -314,6 +327,8 @@ async function generateAiMealPlan() {
   btn.textContent = 'Generating...';
   statusEl.textContent = `Creating a 7-day plan for ~${calGoal} kcal/day...`;
   statusEl.className = 'voice-status listening';
+  const plannerGrid = document.getElementById('planner-grid');
+  if (plannerGrid) plannerGrid.classList.add('is-loading');
 
   const prompt = `Create a practical, varied 7-day meal plan tailored to:
 - Daily calorie target: ~${calGoal} kcal
@@ -360,6 +375,8 @@ Each value must be a concise meal string ending with its estimated calories in p
     statusEl.textContent = 'Error generating plan: ' + err.message;
     statusEl.className = 'voice-status error';
   } finally {
+    const plannerGrid = document.getElementById('planner-grid');
+    if (plannerGrid) plannerGrid.classList.remove('is-loading');
     btn.disabled = false;
     btn.textContent = 'AI Generate Week';
   }

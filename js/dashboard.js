@@ -862,6 +862,12 @@ async function searchOpenFoodFacts() {
   statusEl.textContent = `Searching Open Food Facts for "${query}"...`;
   statusEl.className = 'voice-status listening';
 
+  // Render inline shimmer skeleton chips while fetching
+  const grid = document.getElementById('quick-add-grid');
+  grid.innerHTML = Array.from({ length: 6 }, () =>
+    '<div class="skeleton-chip" aria-hidden="true"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'
+  ).join('');
+
   try {
     const isBarcode = /^\d{8,14}$/.test(query);
     let products = [];

@@ -16,6 +16,8 @@ const Auth = (() => {
   const ICON_MOON = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
   const ICON_DL   = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
   const ICON_LOCK = '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  const ICON_EYE  = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICON_EYE_OFF = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
 
   let deferredInstallPrompt = null;
   const isStandalone = () =>
@@ -196,12 +198,24 @@ const Auth = (() => {
     return { ok: true };
   }
 
-  function logout() {
+  async function logout(redirectTo = null) {
     localStorage.removeItem(SESSION_KEY);
+    // Clear any cached Supabase auth tokens immediately so reload cannot restore session
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+        localStorage.removeItem(k);
+      }
+    }
     if (typeof FitFuelCloud !== 'undefined' && FitFuelCloud.isConfigured()) {
       FitFuelCloud.setUserId(null);
       const sb = FitFuelCloud.getClient();
-      if (sb) sb.auth.signOut().catch(() => {});
+      if (sb) {
+        try { await sb.auth.signOut(); } catch {}
+      }
+    }
+    if (redirectTo) {
+      location.href = redirectTo;
     }
   }
 
@@ -224,7 +238,10 @@ const Auth = (() => {
             </div>
             <div class="form-group">
               <label for="login-password">Password</label>
-              <input type="password" id="login-password" placeholder="Enter your password" required />
+              <div class="password-wrap">
+                <input type="password" id="login-password" placeholder="Enter your password" required />
+                <button type="button" class="pw-toggle-btn" data-target="login-password" aria-label="Show password" title="Show password">${ICON_EYE}</button>
+              </div>
             </div>
             <button type="submit" class="btn-auth">Log In</button>
           </form>
@@ -250,7 +267,10 @@ const Auth = (() => {
             </div>
             <div class="form-group">
               <label for="signup-password">Password</label>
-              <input type="password" id="signup-password" placeholder="Choose a password (min 6 chars)" required minlength="6" />
+              <div class="password-wrap">
+                <input type="password" id="signup-password" placeholder="Choose a password (min 6 chars)" required minlength="6" />
+                <button type="button" class="pw-toggle-btn" data-target="signup-password" aria-label="Show password" title="Show password">${ICON_EYE}</button>
+              </div>
             </div>
             <button type="submit" class="btn-auth">Create Account</button>
           </form>
@@ -293,7 +313,7 @@ const Auth = (() => {
           <span class="nav-avatar-icon">${initial}</span>
           <span class="nav-avatar-name">${firstName}</span>
         </div>
-        <button class="btn btn-ghost" id="nav-logout-btn" onclick="Auth.logout(); location.href='index.html';">Log Out</button>
+        <button class="btn btn-ghost" id="nav-logout-btn" onclick="Auth.logout('index.html');">Log Out</button>
       `;
       if (navLinks && !navLinks.querySelector('.nav-dashboard-link')) {
         const li = document.createElement('li');
@@ -319,7 +339,7 @@ const Auth = (() => {
       if (user) {
         mobileActions.innerHTML = `
           <a href="dashboard.html" class="btn btn-primary">Dashboard</a>
-          <button class="btn btn-ghost" onclick="Auth.logout(); location.href='index.html';">Log Out</button>
+          <button class="btn btn-ghost" onclick="Auth.logout('index.html');">Log Out</button>
         `;
       } else {
         mobileActions.innerHTML = `
@@ -558,6 +578,20 @@ const Auth = (() => {
         }
       });
     }
+
+    // Password visibility eye toggles
+    document.querySelectorAll('.pw-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.dataset.target);
+        if (!inp) return;
+        const showing = inp.type === 'text';
+        inp.type = showing ? 'password' : 'text';
+        btn.innerHTML = showing ? ICON_EYE : ICON_EYE_OFF;
+        btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+        btn.setAttribute('title', showing ? 'Show password' : 'Hide password');
+        inp.focus();
+      });
+    });
 
     // Switch between login ↔ signup
     const toSignup = document.getElementById('switch-to-signup');

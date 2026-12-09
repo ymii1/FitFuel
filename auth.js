@@ -35,8 +35,12 @@ const Auth = (() => {
 
   function toggleTheme() {
     const next = getTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.classList.add('theme-transitioning');
     localStorage.setItem(THEME_KEY, next);
     applyTheme(next);
+    window.setTimeout(() => {
+      document.documentElement.classList.remove('theme-transitioning');
+    }, 360);
   }
 
   function injectThemeToggle() {

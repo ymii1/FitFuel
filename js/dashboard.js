@@ -442,7 +442,7 @@ function drawDonut() {
 
   ctx.beginPath();
   ctx.arc(cx, cy, rIn, 0, Math.PI * 2);
-  ctx.fillStyle = isDark ? '#141618' : '#ffffff';
+  ctx.fillStyle = isDark ? '#1a1c1f' : '#ffffff';
   ctx.fill();
 
   updateMacros();
